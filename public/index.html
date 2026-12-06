@@ -64,6 +64,21 @@ h1{font-weight:700;font-size:28px;margin:0;line-height:1;letter-spacing:1px}
 .center{text-align:center}
 #shareBox{display:block;width:100%;margin-top:10px;font:inherit;font-size:14px;padding:8px;border:0;background:#fffaf0;color:var(--ink);box-shadow:inset 0 0 0 2px #e2c79a;resize:none}
 #shareBox[hidden]{display:none}
+.board{margin:10px 0 4px;padding:8px 10px;background:#fffaf0;box-shadow:inset 0 0 0 2px #e2c79a}
+.board h3{font-family:"Jersey 10","Pixelify Sans",monospace;font-weight:400;font-size:24px;margin:0 0 6px;text-align:center;letter-spacing:1px}
+.board h3::first-letter{text-transform:uppercase}
+.board ol{list-style:none;margin:0;padding:0}
+.board li{display:grid;grid-template-columns:2ch 1fr auto;gap:8px;align-items:baseline;padding:3px 0;border-top:2px dotted #ecd6ad;font-size:16px}
+.board li:first-child{border-top:0}
+.board li.me{color:var(--hot-dk)}
+.board .nm{font-family:"Jersey 10","Pixelify Sans",monospace;font-size:22px;overflow-wrap:anywhere}
+.board .sc{white-space:nowrap;font-size:14px;color:var(--ink-soft)}
+.board .ws{grid-column:2/4;font-size:13px;color:var(--ink-soft);letter-spacing:1px;margin-top:-2px}
+.board .join{display:flex;gap:8px;margin-top:6px}
+.board .join input{font-size:22px;padding:6px 8px;text-transform:none;letter-spacing:1px}
+.board .join button.go{font-size:22px;padding:0 14px}
+.board .note{font-size:14px;color:var(--ink-soft);text-align:center;margin:4px 0 0}
+.board .err{color:var(--bad)}
 .meter b{color:var(--ink);font-weight:700;font-size:18px;min-width:3ch;text-align:right;display:inline-block}
 form{display:flex;gap:10px;margin:0 4px}
 input{flex:1;min-width:0;font:inherit;font-size:22px;padding:8px 10px;border:0;background:#fffaf0;color:var(--ink);text-transform:lowercase;letter-spacing:2px;
@@ -149,7 +164,7 @@ h1{font-size:36px;letter-spacing:2px}.tile{font-size:52px}input{font-size:28px}b
     <p>Think of words that have those letters <b>in the same order</b>. Other letters can sit in between. Longer words hop further.</p>
     <p class="ex">T N G &rarr; <b>t</b>a<b>ng</b>le + s<b>t</b>re<b>ng</b>th + <b>t</b>hi<b>ng</b>s = 20</p>
     <p>You get <b>3 hops</b>, one word each. Every letter you use brings the joey 5 m closer. Reach <b>20 letters in total</b> and the joey is home in Mum's pouch.</p>
-    <p class="small">New letters at midnight, Sydney time. Plurals and other real word forms count. Tap the speaker to change sound. Everyday-word list: FrequencyWords by Hermit Dave (CC BY-SA 4.0), from OpenSubtitles.</p>
+    <p class="small">Got a mates link? Finish today's joey to see your group's leaderboard. New letters at midnight, Sydney time. Plurals and other real word forms count. Tap the speaker to change sound. Everyday-word list: FrequencyWords by Hermit Dave (CC BY-SA 4.0), from OpenSubtitles.</p>
     <div class="row"><button class="go" data-close style="padding:10px 22px">LET'S HOP</button></div>
   </div>
 </div>
@@ -222,6 +237,17 @@ function markup(w){
 }
 
 /* ================= state ================= */
+/* ================= mates leaderboard ================= */
+try{ const qg = new URLSearchParams(location.search).get('g'); if (qg && /^[a-z0-9-]{2,20}$/i.test(qg)) store.set('kg-group', qg.toLowerCase()); }catch(e){}
+const GROUP = store.get('kg-group', null);
+let TOKEN = store.get('kg-token', null);
+if (!TOKEN || !/^[a-f0-9]{32,64}$/.test(TOKEN)){
+  const a = new Uint8Array(24); crypto.getRandomValues(a);
+  TOKEN = [...a].map(x => x.toString(16).padStart(2,'0')).join(''); store.set('kg-token', TOKEN);
+}
+let NAME = store.get('kg-name', null);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 let state = store.get('kg-state', null);
 if (!state || state.date !== DATE_KEY) state = {date: DATE_KEY, guesses: [], done: false};
 let stats = store.get('kg-stats', {played:0, found:0, streak:0, maxStreak:0, lastDate:null});
@@ -325,7 +351,7 @@ function shareText(){
   let sq = '', c = 0;
   state.guesses.forEach((g, h) => { for (let i = 0; i < g.length && c < GOAL; i++, c++) sq += HOP_SQ[h]; });
   sq += '⬛'.repeat(GOAL - c);
-  return `Kangle #${PUZZLE_NO} ${LETTERS.toUpperCase().split('').join(' ')}\n${sq}\nCan you do it in less hops?\nhttps://kangle.jamiechambers.online`;
+  return `Kangle #${PUZZLE_NO} ${LETTERS.toUpperCase().split('').join(' ')}\n${sq}\nCan you do it in less hops?\nhttps://kangle.jamiechambers.online${GROUP ? '/?g=' + GROUP : ''}`;
 }
 function countdown(){
   const p = sydneyParts(); const s = 86400 - (p.h*3600 + p.mi*60 + p.s);
@@ -342,6 +368,7 @@ function openResults(){
     html += `<p class="center" style="margin-bottom:2px">Mum's everyday words (${MUM.count.toLocaleString('en-AU')} fit today):</p><ul class="mum-words">${MUM.top.map(w=>`<li>${markup(w)} ${w.length}</li>`).join('')}</ul>`;
     html += `<p class="center small">Best three hops: ${MUM.best3.join(' + ')} = ${b}</p>`;
   }
+  if (state.done && GROUP) html += `<div class="board" id="board"><h3>${esc(GROUP)} leaderboard</h3><p class="note">Loading…</p></div>`;
   html += `<div class="stats"><div>${st.played}<span>played</span></div><div>${st.found}<span>found Mum</span></div><div>${st.streak}<span>streak</span></div><div>${st.maxStreak||0}<span>best streak</span></div></div>`;
   if (state.done) html += `<div class="row"><button class="go" id="shareBtn" style="padding:10px 22px">COPY RESULT</button></div><textarea id="shareBox" readonly rows="3" hidden></textarea><div class="next">Next joey in ${countdown()}</div>`;
   $('resBody').innerHTML = html;
@@ -356,6 +383,49 @@ function openResults(){
     }catch(e){ fallback(); }
   };
   $('results').classList.add('open'); sfx.click();
+  if (state.done && GROUP) loadBoard();
+}
+async function boardCall(path, opts){
+  const r = await fetch(path, opts); let j = null;
+  try{ j = await r.json(); }catch(e){}
+  if (!j) throw new Error('offline');
+  return j;
+}
+async function loadBoard(errMsg){
+  const el = $('board'); if (!el) return;
+  try{
+    let j;
+    if (NAME && !state.posted){
+      j = await boardCall('/api/score', {method:'POST', headers:{'content-type':'application/json'},
+        body: JSON.stringify({g: GROUP, name: NAME, token: TOKEN, puzzle: PUZZLE_NO, words: state.guesses})});
+      if (j.ok){ state.posted = true; store.set('kg-state', state); }
+      else if (j.error){ NAME = null; store.set('kg-name', null); return loadBoard(j.error); }
+    } else {
+      j = await boardCall(`/api/board?g=${encodeURIComponent(GROUP)}&p=${PUZZLE_NO}`, {headers:{'x-kangle-token': TOKEN}});
+    }
+    if (!j.ok){ el.innerHTML = `<h3>${esc(GROUP)} leaderboard</h3><p class="note">${esc(j.error || 'Leaderboard unavailable.')}</p>`; return; }
+    renderBoard(j, errMsg);
+  }catch(e){
+    el.innerHTML = `<h3>${esc(GROUP)} leaderboard</h3><p class="note">Leaderboard is offline right now.</p>`;
+  }
+}
+function renderBoard(j, errMsg){
+  const el = $('board'); if (!el) return;
+  let h = `<h3>${esc(GROUP)} leaderboard</h3>`;
+  if (j.rows.length){
+    h += '<ol>' + j.rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span>${i+1}.</span><span class="nm">${esc(r.name)}${r.found ? ' 🦘' : ''}</span><span class="sc">${r.found ? r.hops + (r.hops === 1 ? ' hop' : ' hops') : 'short'} · ${r.letters}</span>${r.words ? `<span class="ws">${r.words.map(w => esc(w)).join(' + ')}</span>` : ''}</li>`).join('') + '</ol>';
+  } else h += `<p class="note">No one's on today's board yet.</p>`;
+  if (!j.played){
+    h += `<p class="note${errMsg ? ' err' : ''}">${esc(errMsg || 'Add your name to join the board.')}</p>
+      <form class="join" id="joinForm"><input id="joinName" maxlength="16" placeholder="nickname" autocomplete="nickname" aria-label="Nickname"><button class="go" type="submit">JOIN</button></form>`;
+  } else if (!j.rows.some(r => r.words)) h += '';
+  el.innerHTML = h;
+  const f = $('joinForm');
+  if (f) f.onsubmit = e => {
+    e.preventDefault(); const n = $('joinName').value.trim(); if (!n) return;
+    NAME = n; store.set('kg-name', n); state.posted = false; sfx.click();
+    el.querySelector('.note').textContent = 'Joining…'; loadBoard();
+  };
 }
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 2200); }
 document.querySelectorAll('.modal').forEach(m=>{
