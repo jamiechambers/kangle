@@ -317,8 +317,7 @@ function shareText(){
   let sq = '', c = 0;
   state.guesses.forEach((g, h) => { for (let i = 0; i < g.length && c < GOAL; i++, c++) sq += HOP_SQ[h]; });
   sq += '⬛'.repeat(GOAL - c);
-  const t = total(), sum = state.guesses.map(g => g.length).join(' + ');
-  return `Kangle No. ${PUZZLE_NO}  ${LETTERS.toUpperCase().split('').join(' ')}\n${t >= GOAL ? '🦘❤️ Found Mum' : '🦘 ' + (GOAL - t) * M_PER + ' m short'}: ${sum} = ${t}\n${sq}`;
+  return `Kangle #${PUZZLE_NO} ${LETTERS.toUpperCase().split('').join(' ')}\n${sq}\nCan you do it in less hops?\nhttps://kangle.jamiechambers.online`;
 }
 function countdown(){
   const p = sydneyParts(); const s = 86400 - (p.h*3600 + p.mi*60 + p.s);
