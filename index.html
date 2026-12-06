@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Kangle: a daily Aussie word game. Find words with the joey's three letters in order and hop home to Mum.">
+<meta name="theme-color" content="#1a1033">
+<meta property="og:title" content="Kangle">
+<meta property="og:description" content="A daily Aussie word game. Help the joey hop home to Mum.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f2a541'/%3E%3Ctext x='8' y='13' font-size='13' text-anchor='middle'%3E%F0%9F%A6%98%3C/text%3E%3C/svg%3E">
+<title>Kangle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1a1033; --ink-soft:#6a4a72; --panel:#fff1d6; --panel-2:#f6dcb0;
+  --sun:#ffcf5a; --hot:#ff7b54; --hot-dk:#c2413a; --good:#4f8a3c; --bad:#c2413a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1a1033;overflow:hidden;color-scheme:light}
+body{font-family:"Pixelify Sans",ui-monospace,monospace;color:var(--ink);-webkit-font-smoothing:none;font-smooth:never}
+#scene{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.ui{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;padding-block:calc(14px + env(safe-area-inset-top, 0px)) 16px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));overflow-y:auto;pointer-events:none}
+/* pixel panel: notched corners via box-shadow */
+.panel{background:var(--panel);position:relative;
+  box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),
+    inset 0 -4px 0 0 var(--panel-2),inset 4px 4px 0 0 #fffaf0,0 12px 0 0 rgba(16,6,28,.45)}
+.card{pointer-events:auto;width:100%;max-width:420px;padding:12px 16px 14px;margin:4px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-weight:700;font-size:28px;margin:0;line-height:1;letter-spacing:1px}
+.sub{color:var(--ink-soft);font-size:14px;margin-top:3px}
+.icons{display:flex;gap:8px}
+.icon{width:34px;height:34px;border:0;background:var(--sun);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;
+  box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset -3px -3px 0 0 #e0a43a,inset 3px 3px 0 0 #fff0b0;transition:transform .05s}
+.icon:active{transform:translateY(2px)}
+.icon svg{width:18px;height:18px;shape-rendering:crispEdges}
+.tiles{display:flex;justify-content:center;gap:14px;margin:24px 0 10px}
+.tile{width:58px;height:62px;display:grid;place-items:center;font-weight:700;font-size:40px;line-height:1;color:var(--ink);background:var(--sun);
+  box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),inset -5px -5px 0 0 #e0a43a,inset 5px 5px 0 0 #fff0b0,0 9px 0 0 rgba(16,6,28,.35);
+  animation:drop .5s cubic-bezier(.3,1.6,.5,1) both}
+.tile:nth-child(2){animation-delay:.08s}.tile:nth-child(3){animation-delay:.16s}
+.tile.lit{background:var(--hot);color:#fff7e8;box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),inset -5px -5px 0 0 var(--hot-dk),inset 5px 5px 0 0 #ffb08a,0 9px 0 0 rgba(16,6,28,.35)}
+.tile.pop{animation:pop .28s cubic-bezier(.3,1.8,.5,1)}
+@keyframes drop{0%{transform:translateY(-14px) scale(.85,1.15)}60%{transform:translateY(3px) scale(1.12,.88)}100%{transform:none}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.22,.82) translateY(3px)}70%{transform:scale(.92,1.12) translateY(-5px)}100%{transform:none}}
+.meter{display:flex;align-items:center;gap:8px;margin:6px 0 10px;font-size:15px;color:var(--ink-soft)}
+.cells{flex:1;display:flex;gap:3px}
+.cell{flex:1;height:12px;background:#e7cfa4;box-shadow:inset 0 2px 0 0 #d4b886}
+.cell.on{background:var(--hot);box-shadow:inset 0 -3px 0 0 var(--hot-dk),inset 0 2px 0 0 #ffb08a;animation:pop .3s}
+.cell.on.h1{background:var(--sun);box-shadow:inset 0 -3px 0 0 #e0a43a,inset 0 2px 0 0 #fff0b0}
+.cell.on.h2{background:#7fb24a;box-shadow:inset 0 -3px 0 0 #4f8a3c,inset 0 2px 0 0 #b6dc7a}
+.cells{gap:2px}
+.hop.h0{box-shadow:inset 0 0 0 2px #e2c79a,inset 6px 0 0 0 var(--hot)}.hop.h1{box-shadow:inset 0 0 0 2px #e2c79a,inset 6px 0 0 0 var(--sun)}.hop.h2{box-shadow:inset 0 0 0 2px #e2c79a,inset 6px 0 0 0 #7fb24a}
+.hop.h0,.hop.h1,.hop.h2{padding-left:16px}
+.center{text-align:center}
+#shareBox{display:block;width:100%;margin-top:10px;font:inherit;font-size:14px;padding:8px;border:0;background:#fffaf0;color:var(--ink);box-shadow:inset 0 0 0 2px #e2c79a;resize:none}
+#shareBox[hidden]{display:none}
+.meter b{color:var(--ink);font-weight:700;font-size:18px;min-width:3ch;text-align:right;display:inline-block}
+form{display:flex;gap:10px;margin:0 4px}
+input{flex:1;min-width:0;font:inherit;font-size:22px;padding:8px 10px;border:0;background:#fffaf0;color:var(--ink);text-transform:lowercase;letter-spacing:2px;
+  box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset 3px 3px 0 0 #e9dcc4}
+input:focus{outline:none;background:#fff}
+button.go{font:inherit;font-weight:700;font-size:20px;padding:0 18px;border:0;background:var(--hot);color:#fff7e8;cursor:pointer;
+  box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset -4px -4px 0 0 var(--hot-dk),inset 4px 4px 0 0 #ffb08a,0 7px 0 0 rgba(16,6,28,.35);transition:transform .05s}
+button.go:active{transform:translateY(4px);box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset 4px 4px 0 0 var(--hot-dk)}
+button.go:disabled{filter:grayscale(.7);opacity:.6;cursor:default}
+.preview{min-height:30px;text-align:center;font-size:22px;letter-spacing:3px;margin:10px 0 0}
+.preview b,.hop b,.ex b,.mum-words b{color:var(--hot-dk);font-weight:700}
+.msg{min-height:20px;text-align:center;font-size:15px;color:var(--bad)}
+.msg.ok{color:var(--good)}
+.hops{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:7px}
+.hop{display:flex;justify-content:space-between;align-items:center;padding:5px 10px;background:#fffaf0;font-size:19px;letter-spacing:2px;min-height:36px;
+  box-shadow:inset 0 0 0 2px #e2c79a}
+.hop.new{animation:pop .35s}
+.hop.empty{color:#b89a8a;letter-spacing:1px;font-size:16px;background:transparent;box-shadow:inset 0 0 0 2px #e2c79a}
+.hop .n{font-size:14px;color:var(--ink-soft);letter-spacing:0;white-space:nowrap;padding-left:8px}
+.hop span:first-child{min-width:0;overflow-wrap:anywhere}
+.shake{animation:shake .3s steps(6)}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.modal{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(16,6,28,.55)}
+.modal.open{display:flex}
+.modal .card{max-height:calc(100vh - 40px);overflow-y:auto;animation:drop .4s cubic-bezier(.3,1.5,.5,1)}
+.modal h2{font-weight:700;font-size:24px;margin:2px 0 8px;text-align:center}
+.modal p{margin:8px 0;font-size:16px;line-height:1.4}
+.close{position:absolute;top:6px;right:10px;background:none;border:0;font:inherit;font-size:26px;cursor:pointer;color:var(--ink-soft)}
+.ex{font-size:18px;letter-spacing:2px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:12px 0}
+.stats div{font-size:26px;font-weight:700;line-height:1}
+.stats span{display:block;font-size:12px;font-weight:400;color:var(--ink-soft);margin-top:4px}
+.mum-words{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.mum-words li{background:#fffaf0;box-shadow:inset 0 0 0 2px #e2c79a;padding:3px 8px;font-size:15px;letter-spacing:1px}
+.verdict{text-align:center;font-size:22px;font-weight:700;margin:4px 0}
+.row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.next{text-align:center;color:var(--ink-soft);font-size:15px;margin-top:12px}
+.small{font-size:13px!important;color:var(--ink-soft)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 16px;z-index:6;opacity:0;transition:opacity .2s;pointer-events:none;font-size:16px}
+.toast.show{opacity:1}
+h1,.tile,input,button.go,.preview,.hop,.ex,.verdict,.stats div,.meter b,.modal h2,.mum-words li{font-family:"Jersey 10","Pixelify Sans",monospace;font-weight:400!important}
+h1{font-size:36px;letter-spacing:2px}.tile{font-size:52px}input{font-size:28px}button.go{font-size:26px}.preview{font-size:30px}.hop{font-size:25px}.ex{font-size:23px}.verdict{font-size:30px}.stats div{font-size:34px}.meter b{font-size:24px}.modal h2{font-size:32px}.mum-words li{font-size:20px}
+.hop.empty,.hop .n{font-family:"Pixelify Sans",monospace}
+@media (max-width:380px){.tile{width:50px;height:54px;font-size:44px}h1{font-size:31px}}
+@media (prefers-reduced-motion:reduce){.tile,.tile.pop,.cell.on,.hop.new,.shake,.modal .card{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<div class="ui">
+  <section class="card panel" id="game">
+    <header>
+      <div>
+        <h1>Kangle</h1>
+        <div class="sub" id="dayline">&nbsp;</div>
+      </div>
+      <div class="icons">
+        <button class="icon" id="soundBtn" aria-label="Sound"></button>
+        <button class="icon" id="statsBtn" aria-label="Results and stats" title="Results">
+          <svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="8" width="3" height="6"/><rect x="7" y="3" width="3" height="11"/><rect x="12" y="6" width="3" height="8"/></svg></button>
+        <button class="icon" id="helpBtn" aria-label="How to play" title="How to play">
+          <svg viewBox="0 0 16 16" fill="currentColor"><rect x="5" y="2" width="6" height="2"/><rect x="3" y="4" width="2" height="2"/><rect x="11" y="4" width="2" height="3"/><rect x="9" y="7" width="2" height="2"/><rect x="7" y="9" width="2" height="2"/><rect x="7" y="12" width="2" height="2"/></svg></button>
+      </div>
+    </header>
+    <div class="tiles" id="tiles" aria-label="Today's letters"></div>
+    <div class="meter" aria-live="polite"><b id="metres">100</b> m <div class="cells" id="cells"></div> Mum</div>
+    <form id="form" autocomplete="off">
+      <input id="word" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="type a word" aria-label="Your word" maxlength="40">
+      <button class="go" id="go" type="submit">HOP</button>
+    </form>
+    <div class="preview" id="preview"></div>
+    <div class="msg" id="msg" role="status"></div>
+    <ul class="hops" id="hops"></ul>
+  </section>
+</div>
+
+<div class="modal" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="card panel">
+    <button class="close" data-close aria-label="Close">×</button>
+    <h2 id="helpTitle">How to play</h2>
+    <p>A little joey is lost in the bush. Today the joey is three letters.</p>
+    <p>Think of words that have those letters <b>in the same order</b>. Other letters can sit in between. Longer words hop further.</p>
+    <p class="ex">T N G &rarr; <b>t</b>a<b>ng</b>le + s<b>t</b>re<b>ng</b>th + <b>t</b>hi<b>ng</b>s = 20</p>
+    <p>You get <b>3 hops</b>, one word each. Every letter you use brings the joey 5 m closer. Reach <b>20 letters in total</b> and the joey is home in Mum's pouch.</p>
+    <p class="small">New letters at midnight, Sydney time. Plurals and other real word forms count. Tap the speaker to change sound. Everyday-word list: FrequencyWords by Hermit Dave (CC BY-SA 4.0), from OpenSubtitles.</p>
+    <div class="row"><button class="go" data-close style="padding:10px 22px">LET'S HOP</button></div>
+  </div>
+</div>
+
+<div class="modal" id="results" role="dialog" aria-modal="true" aria-labelledby="resTitle">
+  <div class="card panel">
+    <button class="close" data-close aria-label="Close">×</button>
+    <h2 id="resTitle">Today's hops</h2>
+    <div id="resBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= data ================= */
+const TRIPLES = ["bdl", "anh", "slh", "ocr", "rul", "aty", "lrd", "bod", "plc", "eld", "nbr", "bke", "fli", "epr", "dls", "owt", "pra", "mle", "rpd", "oyt", "hyr", "nhr", "etp", "pet", "kin", "tck", "nwd", "amb", "bag", "fty", "ath", "usc", "chu", "yic", "pru", "cah", "raw", "epd", "mye", "pch", "grs", "fnd", "alp", "hel", "hna", "lba", "afl", "hag", "sre", "sow", "ord", "odl", "rwa", "pda", "nry", "pmn", "odn", "nly", "apt", "uhd", "diy", "unw", "wih", "peh", "ecl", "thd", "pis", "nty", "nfu", "cey", "sho", "hde", "afr", "wte", "hem", "way", "mhe", "obl", "unm", "tho", "rlk", "arc", "bsr", "fld", "yme", "fad", "pat", "emy", "wir", "kle", "gac", "ilk", "awr", "hru", "beg", "fes", "cab", "ift", "kng", "bte", "psr", "pag", "hml", "rly", "whi", "tac", "pof", "run", "oty", "orf", "anc", "dog", "abr", "tik", "piy", "plo", "gro", "gsi", "nhd", "kne", "bru", "yni", "agr", "utm", "rfe", "bme", "cpe", "bcr", "blo", "cks", "phi", "bly", "hne", "fot", "bam", "hny", "mte", "ick", "rek", "gad", "hrs", "ncu", "ugt", "ndy", "png", "prh", "ges", "ley", "hlo", "erf", "mul", "noy", "som", "hyi", "msy", "btn", "fla", "rfo", "wad", "amn", "mbl", "ldi", "yer", "eck", "cth", "acm", "aht", "gls", "ewd", "ipd", "wra", "iht", "vec", "fic", "bin", "dey", "snc", "rhe", "hlt", "plu", "usr", "hom", "odt", "mph", "rob", "prm", "sco", "bse", "sla", "vul", "ufd", "dcr", "yal", "lpa", "pmt", "get", "grh", "hil", "anp", "rmd", "bec", "ebd", "fis", "tow", "lah", "stp", "hra", "lso", "ctm", "lta", "bln", "owr", "cdn", "vse", "cyo", "odr", "pna", "adt", "pct", "ash", "hld", "rpo", "rno", "gtn", "hls", "dpi", "dor", "ark", "pon", "phr", "smi", "fur", "umy", "idc", "edy", "pht", "rft", "dln", "bda", "ibr", "pga", "tpn", "bra", "gla", "bce", "niv", "buy", "rcs", "cke", "amp", "crk", "nsp", "fal", "pyr", "gni", "hge", "amc", "wrl", "yod", "orb", "vry", "wke", "fey", "lir", "his", "ptn", "hur", "lim", "roy", "otm", "pma", "bis", "ger", "yos", "frn", "sdy", "pty", "hak", "tpe", "dct", "pah", "tap", "hya", "pum", "psc", "sik", "lri", "slg", "bhe", "rid", "hrm", "rif", "mpa", "rum", "cap", "cny", "bni", "grn", "ohl", "emd", "fro", "tay", "ptc", "rch", "lpe", "rph", "fen", "kig", "ard", "bud", "ecr", "ayn", "ngr", "bck", "pco", "roh", "crp", "ory", "dma", "mke", "lvi", "sfi", "uwd", "wha", "cht", "ugr", "had", "nar", "agh", "wrt", "mbo", "try", "prf", "bat", "whr", "sef", "saf", "har", "rth", "fse", "gom", "omy", "etm", "hro", "spt", "dur", "hir", "fut", "cag", "lam", "log", "orm", "hme", "hnc", "trf", "vrd", "rog", "fil", "myi", "wis", "acn", "ily", "ahn", "lor", "mbi", "sln", "cad", "gar", "phn", "sdl", "fce", "ach", "asn", "ymi", "okn", "sap", "rct", "olm", "ehr", "arg", "gny", "any", "ahr", "lif", "pho", "npt", "bih", "puy", "twe", "bur", "sbo", "arb", "ruc", "bir", "pam", "rha", "nlo", "vey", "mpi", "smc", "nah", "oys", "pcy", "wht", "ker", "swi", "cbl", "mlo", "bos", "ows", "rbe", "ket", "lak", "gnt", "idy", "ihy", "bla", "htc", "pal", "avn", "rbn", "bes", "oby", "pts", "bca", "bco", "cpi", "mla", "kly", "rac", "iry", "ods", "lgt", "fus", "swr", "pye", "bno", "asy", "wil", "miy", "elk", "yel", "nfi", "teh", "sfu", "lbo", "cly", "ltu", "pyn", "cuy", "ahy", "pan", "bdi", "src", "eyl", "fln", "hry", "oth", "nrh", "own", "psi", "pls", "eby", "hyt", "ncl", "gns", "awd", "nho", "dty", "shm", "yci", "tmy", "urf", "ips", "dnr", "nwr", "unf", "lry", "sip", "pce", "avl", "pol", "coy", "npe", "agm", "sci", "pci", "rsh", "btl", "fig", "nbo", "dim", "pcn", "cop", "pli", "lke", "fom", "rut", "dtr", "usk", "trb", "ngt", "brk", "nmd", "erv", "wey", "mcr", "rde", "osd", "ups", "hmt", "rpe", "bnt", "olk", "ldo", "npr", "lrt", "chy", "sog", "bel", "rke", "gti", "sca", "edt", "ifm", "swo", "rnh", "spc", "opl", "stf", "rgt", "dir", "cky", "cka", "cnu", "ehd", "niy", "hec", "pik", "bge", "div", "owd", "lnd", "gah", "nsm", "noc", "sac", "htl", "erh", "apl", "fet", "rvl", "rud", "sir", "mpo", "upd", "bet", "ops", "npo", "hte", "ban", "lsi", "rhi", "uch", "pic", "fct", "sem", "ipy", "cye", "pes", "ubd", "pla", "yte", "ism", "ayt", "stc", "hnt", "rbs", "dip", "tfu", "hyl", "dom", "ehy", "ufr", "hiy", "isp", "uth", "sbr", "cam", "gln", "dlo", "bta", "pta", "brg", "rda", "bah", "ayr", "hpe", "zer", "pec", "phl", "lmy", "low", "sdo", "sba", "gli", "gly", "bsi", "sah", "rep", "bed", "hol", "pak", "suc", "slc", "blg", "ram", "hrd", "bna", "smy", "udy", "mbr", "dny", "ulk", "tba", "blt", "rim", "rpa", "lte", "ihr", "brm", "lwr", "wre", "hot", "pya", "hrn", "ncr", "rgl", "vig", "nip", "boh", "flr", "efr", "nft", "msh", "ckt", "gru", "pih", "wet", "efl", "god", "sey", "sob", "che", "kis", "gnr", "arp", "ebl", "vay", "moy", "swn", "rwd", "obs", "hto", "psy", "git", "rcd", "syl", "yse", "atm", "asc", "icr", "oyn", "eft", "gir", "ubs", "bol", "rip", "soy", "ipl", "opy", "ctu", "gde", "ayl", "hpi", "oft", "hyo", "nif", "agd", "gon", "scy", "lck", "rze", "ciy", "tum", "pnc", "ndm", "vtr", "wly", "ogt", "ray", "pld", "scu", "bil", "blu", "cif", "gno", "tyl", "riy", "ocd", "pln", "cpt", "pbe", "tnr", "rof", "sru", "otp", "arf", "nkd", "ary", "cba", "dve", "crm", "egy", "obn", "ufl", "tog", "edr", "ify", "ndo", "psn", "ork", "nla", "sak", "fti", "hre", "ype", "mln", "cod", "pno", "ifl", "wok", "tsm", "prg", "dam", "slm", "mor", "srh", "uhy", "ury", "lki", "prk", "rak", "cki", "umb", "hun", "ltc", "pos", "rab", "hey", "ucl", "ehs", "wom", "tve", "sly", "erk", "sgy", "hni", "pyt", "hnl", "yla", "cup", "vic", "pod", "nor", "rus", "wiy", "mre", "mak", "dci", "gry", "usp", "anr", "ryi", "dnt", "mly", "hta", "civ", "dsm", "hed", "rhd", "lpr", "ofr", "pnu", "hpa", "pdo", "sfl", "hmn", "sif", "itr", "cmp", "cys", "ply", "slk", "del", "ngd", "bnd", "crh", "pti", "ibt", "rco", "yat", "hok", "has", "frm", "sbi", "ebr", "oyl", "sro", "amr", "unb", "suy", "rdo", "cnd", "mpl", "now", "lud", "wer", "gnd", "yst", "ilm", "blk", "wrd", "pmi", "lhi", "ngy", "bay", "clm", "lar", "pid", "ysi", "rwo", "scn", "unk", "ths", "brl", "ebn", "mop", "esy", "mtr", "fan", "spe", "rld", "lcy", "bdr", "hsi", "imp", "cud", "buc", "nwa", "lsm", "rck", "chm", "gty", "seh", "pit", "lhe", "coh", "lch", "tpl", "mlr", "for", "nsc", "phy", "rca", "ivr", "bre", "bsl", "lpo", "hus", "lve", "ulm", "nsy", "rkl", "dow", "grl", "hns", "frg", "orw", "doc", "sbt", "ubn", "srm", "sbn", "lbr", "dlr", "gim", "hrt", "twa", "ptr", "hke", "rev", "wed", "pim", "rug", "spr", "lya", "gri", "lbi", "lop", "ucy", "hor", "kel", "dcn", "erw", "hri", "nuc", "ucd", "egt", "big", "lmr", "sty", "igt", "yon", "duc", "aph", "bch", "ced", "lnr", "lum", "pud", "tpo", "fod", "car", "agl", "cru", "gna", "rmy", "ahd", "ipr", "srk", "rgo", "loh", "rpy", "lad", "wry", "vte", "mrl", "bsn", "nfe", "ubt", "sek", "yre", "smn", "slr", "pst", "rlo", "pso", "sar", "hut", "ery", "prs", "ept", "rgh", "arn", "epy", "cla", "olr", "gid", "shd", "pny", "epn", "gta", "bci", "pth", "oly", "rfl", "bus", "lpi", "urh", "srp", "nfd", "par", "pdi", "rgi", "tip", "prv", "ham", "win", "dcl", "umn", "rye", "sup", "mab", "doy", "gas", "bnr", "oph", "hno", "rpi", "rbd", "hon", "bns", "ruh", "amy", "wli", "cak", "nye", "akl", "poh", "fay", "fne", "brs", "wst", "abd", "lab", "bim", "dce", "kte", "nmr", "twr", "pdr", "onh", "unp", "cme", "eny", "hst", "nog", "lwe", "ltr", "smt", "rho", "dpe", "sno", "bor", "wel", "boy", "ptl", "tme", "clo", "rmc", "ptd", "ult", "flo", "gtl", "yti", "icm", "sbd", "atd", "pke", "yli", "asd", "ehn", "gma", "ckl", "swd", "rtm", "fed", "dep", "wah", "yoc", "nam", "adm", "csr", "spn", "gto", "cpr", "lye", "grm", "bmn", "rih", "edc", "lur", "chn", "hrl", "rty", "thi", "giy", "suf", "epc", "riz", "mga", "ank", "sep", "dly", "rnu", "ack", "sam", "ecd", "bic", "chd", "mac", "hln", "cyi", "avr", "msc", "clu", "usm", "scm", "agn", "rew", "gos", "ich", "ikr", "dic", "bli", "day", "gel", "gre", "pdl", "tiy", "pnd", "dso", "cha", "war", "ruy", "enh", "bcl", "mar", "icy", "npd", "fac", "bul", "ped", "adl", "mso", "sny", "ski", "nke", "htr", "dac", "aks", "hck", "ahs", "but", "dwe", "qul", "ubr", "irh", "wtr", "trp", "ved", "bit", "opd", "rbt", "yra", "rcn", "lrn", "key", "beh", "ogl", "abs", "asm", "thy", "wrk", "ckd", "mil", "mbe", "lse", "smo", "uty", "fme", "fre", "pom", "rsc", "bsm", "fte", "yit", "pgn", "ocy", "top", "cde", "slp", "asp", "cbr", "ihn", "lde", "mpn", "rtu", "yen", "cps", "ecp", "fel", "hoc", "say", "pir", "ohy", "dum", "mrc", "wor", "pen", "ofl", "exn", "sme", "wde", "obr", "ely", "rvi", "hmo", "iny", "rhl", "poc", "gum", "bng", "pad", "wod", "cld", "brc", "dec", "swe", "pnt", "nak", "dmt", "sve", "hog", "ady", "fra", "arh", "wes", "tny", "hik", "tye", "def", "sma", "shn", "rsu", "btr", "imc", "och", "hye", "rah", "pcr", "aly", "apn", "moc", "tor", "neh", "pdn", "spg", "phs", "hrc", "ams", "shu", "cyt", "yol", "lsn", "siv", "shy", "ehl", "atg", "imr", "ilr", "cya", "tep", "nlk", "nfo", "nfr", "ugh", "mpr", "mge", "pas", "igr", "bot", "bak", "pro", "alg", "msl", "tok", "rok", "ntm", "mpy", "bri", "hti", "rik", "rsp", "bal", "spd", "don", "hdo", "soh", "tcy", "bti", "erb", "skr", "yot", "tcl", "hsm", "raf", "tly", "bey", "ask", "hay", "dem", "pha", "spo", "hnd", "icl", "trh", "dah", "ipn", "ncd", "dot", "act", "otd", "gld", "ahm", "fsi", "sel", "rkn", "lgy", "acr", "fas", "edm", "elh", "bon", "ypi", "gmi", "qut", "flt", "usy", "qun", "uhr", "shi", "inf", "ody", "tuy", "dnc", "rbl", "tml", "uht", "noh", "fit", "hop", "het", "rmo", "lih", "heg", "loy", "chi", "lag", "lpt", "upr", "tak", "ech", "pok", "lay", "hin", "edl", "frt", "far", "tpr", "opn", "ikn", "cdi", "rht", "nap", "dun", "ubc", "hty", "fri", "osr", "obt", "agt", "uml", "rdl", "gte", "wng", "thc", "alb", "bso", "prn", "uny", "dla", "uph", "thu", "mih", "ecy", "rny", "red", "pcl", "pni", "glo", "sce", "chs", "tah", "mol", "gan", "spy", "pyi", "hip", "urm", "omd", "lme", "ony", "cir", "reb", "cda", "spa", "vle", "mps", "syn", "alc", "hdr", "bma", "acl", "lcr", "nop", "mah", "ety", "gol", "dmn", "aky", "plm", "pnr", "frc", "sop", "tif", "ylo", "frl", "abn", "sic", "epl", "fsh", "tiv", "row", "odm", "rub", "drc", "isy", "sch", "oht", "plr", "gin", "var", "bem", "sew", "wag", "osy", "uhn", "bty", "ryl", "ben", "nok", "nhi", "rdt", "rwn", "yto", "olh", "hep", "tey", "agy", "prd", "fly", "omp", "seb", "sml", "cok", "ckn", "bct", "atc", "ogs", "bog", "esp", "nch", "toy", "dro", "umt", "chr", "fec", "pgi", "ful", "lng", "psa", "lga", "urk", "hod", "fin", "emr", "tso", "omr", "kes", "flg", "mny", "osp", "deh", "udl", "atp", "tde", "cse", "icd", "lth", "nur", "fni", "fos", "bld", "brd", "spi", "uls", "arm", "wle", "ogy", "flu", "bst", "gem", "amd", "twi", "dca", "nfa", "ctd", "hdi", "igy", "leh", "mry", "ugd", "wne", "ftn", "ugl", "pel", "lgr", "pey", "siy", "yis", "idm", "cpl", "nuy", "ckr", "rop", "trk", "yne", "rfi", "cub", "han", "tbo", "csm", "hul", "mpt", "hat", "rcl", "emp", "pry", "bsa", "acs", "trm", "hac", "vor", "tke", "swa", "okr", "mey", "amt", "fde", "opt", "abc", "vla", "anm", "npi", "acd", "pbl", "dat", "rps", "alr", "dke", "qur", "sry", "rba", "cdr", "bsh", "lrm", "upt", "ldy", "tgy", "cpo", "hts", "crd", "opc", "aft", "her", "smr", "gmn", "fih", "gut", "psd", "mha", "ucr", "orh", "vln", "imy", "tur", "pot", "buh", "vce", "bry", "pde", "saw", "urp", "mce", "glt", "viy", "sck", "sfe", "wri", "dpt", "pck", "cty", "lod", "bum", "yro", "rdc", "uby", "chl", "pab", "lyi", "wsh", "unh", "tro", "npl", "spu", "upy", "akn", "dto", "pac", "adc", "nbi", "rpl", "fnt", "ndc", "wrn", "htn", "dli", "elr", "rhs", "roc", "odc", "pnl", "nfl", "bun", "ums", "gra", "ney", "bom", "hsa", "dut", "prt", "cob", "psm", "soc", "typ", "may", "boc", "crb", "bls", "gor", "yom", "obd", "osc", "ewr", "sec", "umr", "tyi", "osm", "sya", "mro", "hlr", "slu", "cry", "nru", "tch", "puc", "leg", "fir", "pca", "acy", "goy", "lro", "cay", "rki", "pem", "trd", "mog", "pyl", "dme", "bdn", "gey", "gat", "lik", "uck", "ple", "adr", "dos", "gtr", "sok", "mot", "hli", "lok", "ock", "nlr", "rva", "sct", "ngo", "tlk", "ays", "tfl", "pog", "cid", "hda", "bar", "phd", "pcs", "phc", "aby", "eph", "fst", "tmr", "alk", "hos", "wrs", "erp", "tir", "esc", "ebt", "pto", "pur", "pme", "nac", "hly", "yle", "gst", "lip", "dsr", "moh", "isc", "aml", "wid", "itm", "mth", "rga", "drm", "hes", "num", "kit", "ftl", "lrs", "brh", "glr", "fto", "blc", "vly", "hng", "rod", "was", "kli", "ldn", "nay", "ohd", "mty", "yin", "sgn", "gnl", "cbe", "fer", "nht", "grd", "fiy", "fta", "emb", "thr", "rpt", "pig", "blm", "ipt", "aln", "vid", "yid", "csh", "whl", "sor", "urb", "whe", "rpn", "bne", "biy", "cho", "cdl", "wth", "psl", "hap", "egl", "ptu", "akr", "blr", "ltd", "nbd", "brt", "ged", "abt", "mtc", "awn", "apr", "wen", "upl", "fol", "yna", "thn", "bto", "pte", "ohr", "tpi", "shp", "apd", "lbe", "egr", "eth", "nwe", "nep", "bde", "ogr", "ugy", "wit", "ypo", "poy", "igd", "lny", "rla", "hen", "rsy", "lsa", "pul", "hmi", "lty", "cim", "ken", "mba", "bro", "por", "scr", "frd", "bok", "rbi", "bad", "drl", "ink", "mpe", "hic", "bow", "nba", "pyo", "syi", "hse", "nki", "rve", "rfu", "esh", "rbo", "plg", "prl", "tam", "hid", "rcu", "upn", "dar", "scd", "ptm", "pil", "psh", "yma", "tlr", "cbi", "prc", "dry", "wal", "owl", "yar", "got", "fge", "squ", "fry", "dmi", "pge", "ncy", "mec", "hpo", "put", "shg", "hoy", "grt", "cih", "ifr", "hce", "pse", "lgi", "spl", "sum", "ivl", "ber", "stm", "sim", "rnk", "pay", "lac", "rav", "wan", "lra", "rgy", "rdy", "ocl", "alh", "riv", "rwe", "snk", "dlt", "rse", "yri", "won", "exc", "ldr", "pne", "wse", "hla", "pun", "thm", "pri", "cbo", "mhi", "nsr", "ulr", "hnr", "cem", "lda", "stk", "lsh", "slo", "tpa", "unv", "fng", "dru", "eps", "hit", "nik", "apc", "bid", "bth", "plt", "nck", "rci", "wat", "hum", "npa", "ked", "esm", "irc", "yan", "fun", "cyl", "luy", "orp", "pgy", "phe", "fid", "rib", "mcl", "wak", "pin", "rhn", "rhy", "dco", "fls", "sye", "eht", "shr", "mod", "bac", "lap", "opr", "bas", "fle", "ske", "sgr", "liy", "umd", "tim", "fog", "tcr", "skn", "hig", "aps", "cml", "gam", "rby", "mld", "dre", "wig", "lsr", "ftr", "wnd", "tru", "cpn", "nem", "ump", "cmr", "reh", "rdm", "bnl", "nmo", "cow", "brn", "ref", "cpa", "uly", "sph", "rcy", "him", "scp", "lre", "kar", "peg", "ihd", "pve", "rbu", "tsn", "ohn", "fon", "ogh", "wot", "hma", "rem", "gme", "skl", "frs", "scl", "osh", "ity", "rey", "pus", "gur", "dol", "toh", "kan", "ahl", "ght", "apy", "gic", "alm", "clr", "rsm"];
+const EPOCH = Date.UTC(2026, 11, 1); // puzzle No. 1 = 1 Dec 2026
+const HOPS = 3, GOAL = 20, M_PER = 5;
+
+const store = {
+  get(k, d){ try{ let v = localStorage.getItem(k); if (v == null) v = localStorage.getItem(k.replace('kg-','wp-')); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ================= day & puzzle ================= */
+function sydneyParts(){
+  const f = new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  const p = {}; for (const x of f.formatToParts(new Date())) p[x.type] = x.value;
+  return {y:+p.year, m:+p.month, d:+p.day, h:+p.hour, mi:+p.minute, s:+p.second};
+}
+const SP = sydneyParts();
+const DAY = Math.round((Date.UTC(SP.y, SP.m-1, SP.d) - EPOCH) / 864e5);
+const DATE_KEY = `${SP.y}-${String(SP.m).padStart(2,'0')}-${String(SP.d).padStart(2,'0')}`;
+const PUZZLE_NO = DAY + 1;
+const LETTERS = TRIPLES[((DAY % TRIPLES.length) + TRIPLES.length) % TRIPLES.length];
+const RX = new RegExp(LETTERS.split('').join('.*'));
+
+/* ================= dictionary (loaded from words.json) ================= */
+const DICT = new Set(), COMMON = new Set();
+let MUM = null, dictReady = false;
+async function loadWords(){
+  const r = await fetch('words.json');
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const data = await r.json();
+  let prev = '', i = 0; const s = data.enc, n = s.length;
+  while (i < n){
+    const keep = s.charCodeAt(i) - 48; let j = i + 1;
+    while (j < n && s.charCodeAt(j) >= 97) j++;
+    const w = prev.slice(0, keep) + s.slice(i + 1, j);
+    DICT.add(w); prev = w; i = j;
+  }
+  for (const w of data.common.split(' ')) COMMON.add(w);
+  // Mum's answers come from everyday words only
+  const fits = [...COMMON].filter(w => RX.test(w)).sort((a,b)=> b.length - a.length || a.localeCompare(b));
+  MUM = {count: fits.length, top: fits.slice(0, 6), best3: fits.slice(0, 3)};
+  dictReady = true;
+}
+
+function isWord(w){ return DICT.has(w) || COMMON.has(w); }
+function marks(w){
+  const pos = []; let k = 0;
+  for (let i = 0; i < w.length && k < 3; i++) if (w[i] === LETTERS[k]){ pos.push(i); k++; }
+  return pos;
+}
+function markup(w){
+  const p = marks(w);
+  return w.split('').map((c,i)=> p.includes(i) ? `<b>${c}</b>` : c).join('');
+}
+
+/* ================= state ================= */
+let state = store.get('kg-state', null);
+if (!state || state.date !== DATE_KEY) state = {date: DATE_KEY, guesses: [], done: false};
+let stats = store.get('kg-stats', {played:0, found:0, streak:0, maxStreak:0, lastDate:null});
+const total = () => state.guesses.reduce((s,g)=> s + g.length, 0);
+const progress = () => Math.min(1, total() / GOAL);
+
+/* ================= DOM ================= */
+const $ = id => document.getElementById(id);
+const tilesEl = $('tiles');
+tilesEl.innerHTML = LETTERS.toUpperCase().split('').map(c=>`<div class="tile">${c}</div>`).join('');
+const tiles = [...tilesEl.children];
+$('cells').innerHTML = '<div class="cell"></div>'.repeat(GOAL);
+const cells = [...$('cells').children];
+$('dayline').textContent = `No. ${PUZZLE_NO} · ${new Date(Date.UTC(SP.y,SP.m-1,SP.d)).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})}`;
+const input = $('word'), msg = $('msg');
+
+let shownMetres = (GOAL - Math.min(total(), GOAL)) * M_PER;
+function renderMeter(animate){
+  let c = 0;
+  state.guesses.forEach((g, h) => { for (let i = 0; i < g.length && c < GOAL; i++, c++){ cells[c].className = 'cell on h' + h; } });
+  for (; c < GOAL; c++) cells[c].className = 'cell';
+  const goal = (GOAL - Math.min(total(), GOAL)) * M_PER;
+  if (!animate){ shownMetres = goal; $('metres').textContent = goal; return; }
+  const from = shownMetres, t0 = performance.now();
+  (function tick(now){
+    const k = Math.min(1, (now - t0)/900);
+    shownMetres = Math.round(from + (goal - from)*k);
+    $('metres').textContent = shownMetres;
+    if (k < 1) requestAnimationFrame(tick);
+  })(t0);
+}
+function renderHops(newIdx = -1){
+  const ul = $('hops'); ul.innerHTML = '';
+  for (let i = 0; i < HOPS; i++){
+    const g = state.guesses[i]; const li = document.createElement('li');
+    if (g){ li.className = 'hop h' + i + (i === newIdx ? ' new' : ''); li.innerHTML = `<span>${markup(g)}</span><span class="n">+${g.length}</span>`; }
+    else { li.className = 'hop empty'; li.textContent = `hop ${i+1}`; }
+    ul.appendChild(li);
+  }
+  const off = state.done || !dictReady;
+  input.disabled = off; $('go').disabled = off;
+  input.placeholder = state.done ? 'back tomorrow' : dictReady ? 'type a word' : 'loading words…';
+}
+function say(t, ok){ msg.textContent = t; msg.className = 'msg' + (ok ? ' ok' : ''); }
+let litCount = 0, lastLen = 0;
+input.addEventListener('input', ()=>{
+  const w = input.value.toLowerCase().replace(/[^a-z]/g,'');
+  $('preview').innerHTML = w ? markup(w) : '';
+  if (msg.className === 'msg') say('');
+  const k = marks(w).length;
+  tiles.forEach((t,i)=> t.classList.toggle('lit', i < k));
+  if (k > litCount){ const t = tiles[k-1]; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); sfx.note(k); }
+  else if (w.length > lastLen) sfx.tick();
+  litCount = k; lastLen = w.length;
+});
+function shake(){ const c = $('game'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); sfx.error(); }
+function resetTyping(){ input.value = ''; $('preview').innerHTML = ''; tiles.forEach(t=>t.classList.remove('lit')); litCount = 0; lastLen = 0; }
+
+$('form').addEventListener('submit', e=>{
+  e.preventDefault(); if (state.done || !dictReady) return;
+  const w = input.value.toLowerCase().trim();
+  if (!w) return;
+  if (!/^[a-z]+$/.test(w)) { say('Letters only.'); return shake(); }
+  if (marks(w).length < 3) { say(`Needs ${LETTERS.toUpperCase().split('').join(', ')} in that order.`); return shake(); }
+  if (state.guesses.includes(w)) { say('Already hopped with that one.'); return shake(); }
+  if (!isWord(w)) { say("Not in Joey's dictionary."); return shake(); }
+  state.guesses.push(w);
+  const t = total(), left = Math.max(0, GOAL - t), hopsLeft = HOPS - state.guesses.length;
+  if (t >= GOAL || hopsLeft === 0) finish();
+  store.set('kg-state', state);
+  resetTyping();
+  if (t >= GOAL) say('Found Mum!', true);
+  else if (hopsLeft) say(`+${w.length}. ${left} letters to go, ${hopsLeft} hop${hopsLeft > 1 ? 's' : ''} left.`, true);
+  else say(`+${w.length}. Mum was ${left} letters away.`, true);
+  sfx.accept(w.length);
+  scene.hopTo(progress());
+  renderHops(state.guesses.length - 1);
+  renderMeter(true);
+  if (state.done) setTimeout(()=> openResults(), t >= GOAL ? 3800 : 2600);
+});
+
+function finish(){
+  state.done = true;
+  if (stats.lastDate !== DATE_KEY){
+    const y = new Date(Date.UTC(SP.y,SP.m-1,SP.d) - 864e5).toISOString().slice(0,10);
+    stats.streak = stats.lastDate === y ? stats.streak + 1 : 1;
+    stats.maxStreak = Math.max(stats.maxStreak || 0, stats.streak);
+    stats.played++; if (total() >= GOAL) stats.found++;
+    stats.lastDate = DATE_KEY; store.set('kg-stats', stats);
+  }
+}
+function verdict(){
+  const p = progress();
+  if (p >= 1) return 'Home in the pouch!';
+  if (p >= .8) return 'So close!';
+  if (p >= .5) return 'Halfway home.';
+  return 'Still a long hop.';
+}
+const HOP_SQ = ['🟧','🟨','🟩'];
+function shareText(){
+  let sq = '', c = 0;
+  state.guesses.forEach((g, h) => { for (let i = 0; i < g.length && c < GOAL; i++, c++) sq += HOP_SQ[h]; });
+  sq += '⬛'.repeat(GOAL - c);
+  const t = total(), sum = state.guesses.map(g => g.length).join(' + ');
+  return `Kangle No. ${PUZZLE_NO}  ${LETTERS.toUpperCase().split('').join(' ')}\n${t >= GOAL ? '🦘❤️ Found Mum' : '🦘 ' + (GOAL - t) * M_PER + ' m short'}: ${sum} = ${t}\n${sq}`;
+}
+function countdown(){
+  const p = sydneyParts(); const s = 86400 - (p.h*3600 + p.mi*60 + p.s);
+  return `${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`;
+}
+function openResults(){
+  const st = stats; let html = '';
+  if (state.guesses.length){
+    html += `<div class="verdict">${verdict()}</div>`;
+    html += `<p class="center">${state.guesses.map(g => `<span class="ex">${markup(g)}</span>`).join(' + ')} = <b>${total()}</b> of ${GOAL} letters</p>`;
+  } else html += `<p class="center">No hops yet today.</p>`;
+  if (state.done && MUM){
+    const b = MUM.best3.reduce((s,w)=> s + w.length, 0);
+    html += `<p class="center" style="margin-bottom:2px">Mum's everyday words (${MUM.count.toLocaleString('en-AU')} fit today):</p><ul class="mum-words">${MUM.top.map(w=>`<li>${markup(w)} ${w.length}</li>`).join('')}</ul>`;
+    html += `<p class="center small">Best three hops: ${MUM.best3.join(' + ')} = ${b}</p>`;
+  }
+  html += `<div class="stats"><div>${st.played}<span>played</span></div><div>${st.found}<span>found Mum</span></div><div>${st.streak}<span>streak</span></div><div>${st.maxStreak||0}<span>best streak</span></div></div>`;
+  if (state.done) html += `<div class="row"><button class="go" id="shareBtn" style="padding:10px 22px">COPY RESULT</button></div><textarea id="shareBox" readonly rows="3" hidden></textarea><div class="next">Next joey in ${countdown()}</div>`;
+  $('resBody').innerHTML = html;
+  const sb = $('shareBtn');
+  if (sb) sb.onclick = ()=>{
+    const t = shareText(), box = $('shareBox');
+    const fallback = () => { box.value = t; box.hidden = false; box.focus(); box.select(); toast('Select and copy the text below'); };
+    sfx.click();
+    try{
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(()=> toast('Copied. Paste it in the group chat.'), fallback);
+      else fallback();
+    }catch(e){ fallback(); }
+  };
+  $('results').classList.add('open'); sfx.click();
+}
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 2200); }
+document.querySelectorAll('.modal').forEach(m=>{
+  m.addEventListener('click', e=>{ if (e.target === m || e.target.hasAttribute('data-close')){ m.classList.remove('open'); sfx.click(); } });
+});
+document.addEventListener('keydown', e=>{ if (e.key === 'Escape') document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open')); });
+$('helpBtn').onclick = ()=>{ $('help').classList.add('open'); sfx.click(); };
+$('statsBtn').onclick = openResults;
+
+/* ================= pixel helpers ================= */
+function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hexRGB = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+const rgbU = ([r,g,b]) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+const U = h => rgbU(hexRGB(h));
+const mixRGB = (a,b,t) => [Math.round(a[0]+(b[0]-a[0])*t), Math.round(a[1]+(b[1]-a[1])*t), Math.round(a[2]+(b[2]-a[2])*t)];
+const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+const bay = (x,y) => (BAYER[((y&3)<<2)|(x&3)] + .5) / 16;
+class Pix {
+  constructor(w,h){ this.w = w; this.h = h; this.img = new ImageData(w,h); this.u = new Uint32Array(this.img.data.buffer); }
+  set(x,y,c){ x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; this.u[y*this.w + x] = c; }
+  rect(x,y,w,h,c){ for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.set(x+i, y+j, c); }
+  disc(cx,cy,r,c){ const r2 = r*r + r*.8; for (let y = Math.floor(-r); y <= Math.ceil(r); y++) for (let x = Math.floor(-r); x <= Math.ceil(r); x++) if (x*x + y*y <= r2) this.set(cx+x, cy+y, c); }
+  canvas(){ const c = document.createElement('canvas'); c.width = this.w; c.height = this.h; c.getContext('2d').putImageData(this.img, 0, 0); return c; }
+}
+
+/* ================= palette ================= */
+const SKY = ['#1a1033','#241549','#33195c','#4a1f6c','#682679','#8c2f7f','#b23c7c','#d64f72','#ef6a63','#f98d55','#fdb050','#ffd065','#ffe69a'].map(hexRGB);
+const C = {
+  out: U('#1c0f24'), sun: '#fff4c2', sunLow: '#ffb85a',
+  far: hexRGB('#7d3b7e'), farRim: hexRGB('#d8708a'), mid: hexRGB('#5e2c6e'), midRim: hexRGB('#b0507e'), near: hexRGB('#43205a'),
+  cloudTop: U('#5a2466'), cloudBody: U('#9a3a7c'), cloudLit: U('#ff9a70'), cloudHot: U('#ffd08a'),
+  ground: ['#8a3f5c','#6f3352','#552846','#3f1e3a','#2c152d','#1e0f22'].map(hexRGB),
+  trunkLit: U('#f2c7b4'), trunk: U('#c48f98'), trunkDk: U('#7a4a6c'),
+  leafDk: U('#24303a'), leaf: U('#33463a'), leafMid: U('#4a6040'), leafHi: U('#e48e52'), leafHi2: U('#ffc07a'),
+  farTree: U('#3a1a48'), farTreeRim: U('#9c4a78'),
+  wattle: U('#ffd23f'), wattle2: U('#f4a72a'), shrub: U('#2f3e33'),
+  grass: U('#26112c'), grassTip: U('#d0874a'), grassMid: U('#5a2a44'),
+  star: U('#fff0d0')
+};
+
+/* ================= world ================= */
+const cvs = $('scene'), ctx = cvs.getContext('2d');
+let W, H, PX, HZ, GY, BG, SUN, TREE_TIPS = [], SPR = {};
+
+function paintWorld(){
+  const R = mulberry(4242 + DAY * 7919);
+  const P = new Pix(W, H);
+  const sx = Math.round(W*.6), r = Math.max(9, Math.round(Math.min(W,H)*.085)), sy = HZ - Math.round(r*.35);
+  SUN = {x: sx, y: sy, r};
+  /* sky with posterised glow and band dither */
+  const glowR = r*4.2, glow = hexRGB('#ffb45e');
+  for (let y = 0; y < HZ; y++){
+    const t = y/(HZ-1)*(SKY.length-1), i = Math.min(SKY.length-2, Math.floor(t));
+    const f = Math.max(0, Math.min(1, (t - i - .5)*2.4 + .5));
+    for (let x = 0; x < W; x++){
+      let c = f > bay(x,y) ? SKY[i+1] : SKY[i];
+      const d = Math.hypot(x - sx, (y - sy)*1.25);
+      if (d < glowR){ let a = Math.pow(1 - d/glowR, 1.6)*.75; a = Math.floor(a*6 + bay(x,y))/6; c = mixRGB(c, glow, a); }
+      P.u[y*W + x] = rgbU(c);
+    }
+  }
+  /* stars in the top of the sky */
+  for (let i = 0; i < W*.12; i++){ const x = R()*W, y = R()*HZ*.28; P.set(x, y, C.star); }
+  /* sun with retro bands */
+  const sunTop = hexRGB(C.sun), sunBot = hexRGB(C.sunLow);
+  for (let y = -r; y <= r; y++){
+    const t = (y + r)/(2*r);
+    if (y > r*.25 && [Math.round(r*.35), Math.round(r*.58), Math.round(r*.62), Math.round(r*.8), Math.round(r*.84)].includes(y)) continue;
+    const c = rgbU(t > bay(0,y) * .5 + .45 ? mixRGB(sunTop, sunBot, .6) : sunTop);
+    for (let x = -r; x <= r; x++) if (x*x + y*y <= r*r + r*.8) P.set(sx + x, sy + y, y > r*.2 ? rgbU(mixRGB(sunTop, sunBot, t)) : c);
+  }
+  /* streak clouds */
+  const cloud = (cx, cy, len, th) => {
+    const half = len/2, seed = R()*10;
+    for (let x = Math.round(cx - half); x <= cx + half; x++){
+      const u = (x - cx)/half; const prof = Math.sqrt(Math.max(0, 1 - u*u)) * (.65 + .35*Math.sin(x*.21 + seed)*Math.sin(x*.07 + seed*2));
+      const top = Math.round(cy - th*prof), bot = Math.round(cy + 1);
+      if (bot - top < 1) continue;
+      const near = 1 - Math.min(1, Math.abs(x - sx)/(W*.5));
+      for (let y = top; y <= bot; y++){
+        let c = C.cloudBody;
+        if (y === top) c = C.cloudTop;
+        if (y >= bot - 1) c = near > .55 && y === bot ? C.cloudHot : C.cloudLit;
+        P.set(x, y, c);
+      }
+    }
+  };
+  const nCl = 6 + Math.floor(R()*3);
+  for (let i = 0; i < nCl; i++) cloud(R()*W, HZ*(.18 + R()*.58), W*(.15 + R()*.3), 2 + R()*4);
+  /* ranges */
+  const range = (amp, col, rim, rough) => {
+    const ph = [R()*6, R()*6, R()*6], fr = [1.2 + R(), 3 + R()*2, 9 + R()*5];
+    const tops = [];
+    for (let x = 0; x < W; x++){
+      const u = x/W;
+      const top = Math.round(HZ - amp*(.55 + .25*Math.sin(u*fr[0]*Math.PI+ph[0]) + .14*Math.sin(u*fr[1]*Math.PI+ph[1]) + rough*Math.sin(u*fr[2]*Math.PI+ph[2])));
+      tops.push(top);
+      for (let y = top; y < HZ; y++){ const dith = rim && (y - top) < 3 && bay(x,y) < .5; P.set(x, y, rgbU(dith ? mixRGB(col, rim, .35) : col)); }
+    }
+    if (rim) for (let x = 0; x < W; x++){
+      const lit = 1 - Math.min(1, Math.abs(x - sx)/(W*.55));
+      if (lit > .15 || tops[x] < tops[x-1]) P.set(x, tops[x], rgbU(mixRGB(col, rim, .4 + lit*.6)));
+    }
+  };
+  range(H*.12, C.far, C.farRim, .07);
+  range(H*.08, C.mid, C.midRim, .05);
+  range(H*.045, C.near, null, .04);
+  /* ground */
+  for (let y = HZ; y < H; y++){
+    const t = (y - HZ)/(H - HZ)*(C.ground.length-1), i = Math.min(C.ground.length-2, Math.floor(t));
+    const f = Math.max(0, Math.min(1, (t - i - .5)*2.4 + .5));
+    for (let x = 0; x < W; x++) P.u[y*W + x] = rgbU(f > bay(x,y) ? C.ground[i+1] : C.ground[i]);
+  }
+  /* sun glare on the plain */
+  for (let y = HZ + 1; y < HZ + H*.1; y += 1 + Math.floor(R()*2)){
+    const k = 1 - (y - HZ)/(H*.1);
+    const n = 2 + Math.floor(R()*3);
+    for (let j = 0; j < n; j++){
+      const len = Math.round((4 + R()*r*2.2)*k), x0 = Math.round(sx + (R() - .5)*r*3*k);
+      for (let x = x0; x < x0 + len; x++) P.set(x, y, U(R() < .3 ? '#ffd27a' : '#f0905a'));
+    }
+  }
+  /* trees */
+  function farTree(x, base, h){
+    for (let y = 0; y < h; y++) P.set(x, base - y, C.farTree);
+    const n = 3 + Math.floor(R()*3);
+    for (let i = 0; i < n; i++){ const cx = x + (R()-.5)*h*.7, cy = base - h + (R()-.3)*h*.35, rr = 1 + R()*h*.18; P.disc(cx, cy, rr, C.farTree); if (sx > cx) P.set(cx + rr, cy - 1, C.farTreeRim); else P.set(cx - rr, cy - 1, C.farTreeRim); }
+  }
+  function gum(x, base, h, depth){
+    const segs = [], clumps = [];
+    const branch = (bx, by, ang, len, w, d) => {
+      const ex = bx + Math.cos(ang)*len, ey = by + Math.sin(ang)*len;
+      const mx = (bx+ex)/2 + (R()-.5)*len*.25, my = (by+ey)/2;
+      segs.push([bx,by,mx,my,ex,ey,w]);
+      if (d === 0 || w < 1.2){ clumps.push([ex, ey, Math.max(2.5, h*.07 + R()*h*.04)]); return; }
+      const n = d >= 4 ? 2 : (R() < .55 ? 2 : 3);
+      for (let i = 0; i < n; i++) branch(ex, ey, ang + (i - (n-1)/2)*(.55 + R()*.35) + (R()-.5)*.3, len*(.62 + R()*.18), w*.62, d-1);
+      if (d <= 2 && R() < .45) clumps.push([ex, ey, Math.max(2, h*.06)]);
+    };
+    branch(x, base, -Math.PI/2 + (R()-.5)*.25, h*.38, Math.max(2, h*.045), depth);
+    const L = sx > x ? 1 : -1;
+    const along = (s, fn) => { const [ax,ay,mx,my,ex,ey,w] = s; const steps = Math.ceil(Math.hypot(ex-ax, ey-ay)*2); for (let i = 0; i <= steps; i++){ const t = i/steps, a = (1-t)*(1-t), b = 2*(1-t)*t, c = t*t; fn(ax*a + mx*b + ex*c, ay*a + my*b + ey*c, w*(1 - t*.3)); } };
+    // outline pass, then fills
+    segs.forEach(s => along(s, (px,py,w) => P.disc(px, py, w/2 + 1, C.out)));
+    clumps.forEach(([cx,cy,rr]) => { for (let k = 0; k < 4; k++) P.disc(cx + (k-1.5)*rr*.55, cy + (k%2)*rr*.4, rr + 1, C.out); });
+    segs.forEach(s => along(s, (px,py,w) => { P.disc(px, py, w/2, C.trunkDk); if (w > 2) P.disc(px + L*w*.15, py, Math.max(.5, w/2 - 1), C.trunk); if (w > 3) P.disc(px + L*w*.28, py, Math.max(.5, w/2 - 2), C.trunkLit); }));
+    clumps.forEach(([cx,cy,rr]) => {
+      for (let k = 0; k < 4; k++){
+        const ccx = cx + (k-1.5)*rr*.55, ccy = cy + (k%2)*rr*.4;
+        for (let yy = -Math.ceil(rr); yy <= Math.ceil(rr); yy++) for (let xx = -Math.ceil(rr); xx <= Math.ceil(rr); xx++){
+          if (xx*xx + yy*yy > rr*rr + rr*.8) continue;
+          const s = (xx/rr)*L*.8 + (-yy/rr)*.6;
+          const px = Math.round(ccx + xx), py = Math.round(ccy + yy);
+          let c = s > .55 ? (bay(px,py) < .5 ? C.leafHi : C.leafMid) : s > .1 ? C.leafMid : s > -.4 ? C.leaf : C.leafDk;
+          if (s > .85) c = C.leafHi2;
+          P.set(px, py, c);
+        }
+        for (let i = 0; i < rr; i++) if (R() < .5){ const dx = Math.round(ccx + (R()-.5)*rr*1.6); P.set(dx, Math.round(ccy + rr + 1), C.leafDk); P.set(dx, Math.round(ccy + rr + 2), C.out); }
+      }
+    });
+    clumps.forEach(c => TREE_TIPS.push(c));
+  }
+  TREE_TIPS = [];
+  const nFar = 10 + Math.floor(R()*6);
+  for (let i = 0; i < nFar; i++) farTree(Math.round(R()*W), HZ + Math.floor(R()*3), Math.round(H*(.025 + R()*.035)));
+  const TU = Math.min(H, W*1.15);
+  [W*(.27 + R()*.08), W*(.5 + R()*.06)].forEach(mx => gum(Math.round(mx), HZ + Math.round(H*(.03 + R()*.03)), TU*(.16 + R()*.08), 4));
+  gum(Math.round(W*(.05 + R()*.04)), H + 2, TU*.85, 6);
+  gum(Math.round(W*(.95 + R()*.04)), H + 2, TU*.55, 5);
+  /* wattle shrub */
+  const wx = Math.round(W*(.64 + R()*.06)), wy = Math.round(H*.8), wr = Math.max(5, Math.round(Math.min(W,H)*.045));
+  for (let i = 0; i < 6; i++) P.disc(wx + (i - 2.5)*wr*.5, wy + (i%2)*wr*.3, wr*.7 + 1, C.out);
+  for (let i = 0; i < 6; i++) P.disc(wx + (i - 2.5)*wr*.5, wy + (i%2)*wr*.3, wr*.7, C.shrub);
+  for (let i = 0; i < wr*wr*1.4; i++){ const a = R()*6.28, d = Math.sqrt(R())*wr*1.3; const px = wx + Math.cos(a)*d*1.3, py = wy + Math.sin(a)*d*.6; P.set(px, py, R() < .6 ? C.wattle : C.wattle2); }
+  /* grass trees */
+  const grassTree = (x, y, h) => {
+    const tw = Math.max(2, Math.round(h*.12)), th = Math.round(h*.3);
+    P.rect(x - tw/2 - 1, y - th, tw + 2, th, C.out); P.rect(x - tw/2, y - th, tw, th, U('#2a1820'));
+    const ty = y - th;
+    for (let i = 0; i < 28; i++){
+      const a = -Math.PI/2 + (R()-.5)*3.6, L2 = h*(.25 + R()*.25);
+      for (let s = 0; s < L2; s++){ const t = s/L2; P.set(x + Math.cos(a)*s, ty + Math.sin(a)*s + t*t*L2*.5, s > L2*.7 && R() < .5 ? C.grassTip : U('#3f5a36')); }
+    }
+    for (let s = 0; s < h*.9; s++){ P.set(x, ty - s, s > h*.5 ? U('#6b3f24') : U('#3a2418')); if (s > h*.5) P.set(x + 1, ty - s, U('#8a5530')); }
+  };
+  grassTree(Math.round(W*(.3 + R()*.05)), Math.round(H*.97), Math.round(Math.min(W,H)*.14));
+  grassTree(Math.round(W*(.75 + R()*.04)), Math.round(H*.99), Math.round(Math.min(W,H)*.11));
+  /* foreground tussocks */
+  for (let x = 0; x < W; x += 1 + Math.floor(R()*3)){
+    const base = Math.round(H*(.93 + R()*.08)), hgt = 3 + Math.floor(R()*6), lean = (R()-.5)*1.4;
+    for (let s = 0; s < hgt; s++) P.set(x + lean*s*.5, base - s, s === hgt - 1 && R() < .5 ? C.grassTip : C.grass);
+  }
+  BG = P.canvas();
+}
+
+/* ================= sprites ================= */
+function makeRoo({joey = false, pose = 'stand', twitch = false} = {}){
+  const k = joey ? .56 : 1, w = Math.ceil(30*k) + 3, h = Math.ceil(36*k) + 3;
+  const parts = [];
+  const add = (cx,cy,rx,ry,rot,col,shade = true) => parts.push({cx,cy,rx,ry,rot,col,shade,c:Math.cos(rot),s:Math.sin(rot)});
+  const hs = joey ? 1.45 : 1, hx = 21, hy = 9, hdy = joey ? 2.5 : 0;
+  const head = (cx,cy,rx,ry,rot,col,sh) => add(hx + (cx-hx)*hs, hy + (cy-hy)*hs + hdy, rx*hs, ry*hs, rot, col, sh);
+  const air = pose === 'air';
+  const te = joey ? (air ? [5,27] : [5,34]) : (air ? [1,27] : [1,34]);
+  for (let i = 0; i <= 10; i++){ const t = i/10, a = (1-t)*(1-t), b = 2*(1-t)*t, c = t*t; add(11*a + 5*b + te[0]*c, 26*a + (air ? 29 : 33)*b + te[1]*c, 3.3 - 2.1*t, 3.3 - 2.1*t, 0, 'b'); }
+  add(12, 26, 6.6, 6, -.3, 'b');
+  if (air){ add(10.5, 30, 1.8, 3.8, 1.0, 'b'); add(7, 32.5, 5.2, 1.4, -.45, 'd'); }
+  else { add(13.5, 30, 1.8, 3.6, -.5, 'b'); add(16.5, 33.6, 5.6, 1.4, 0, 'd'); }
+  add(15, 19, 5.1, 8.6, .35, 'b');
+  add(17.7, 21, 2.3, 5.6, .35, 'w', false);
+  add(20.2, 19.5, 1.2, 3.1, -.45, 'd', false);
+  add(19, 12.5, 3.1, 4.1, .5, 'b');
+  head(21, 8.5, 3.7, 3.1, .2, 'b');
+  head(24.6, 9.6, 2.7, 1.8, .3, 'b');
+  head(18.6, 3.6, 1.2, 3, -.35 - (twitch ? .45 : 0), 'b');
+  head(20.7, 3.2, 1.2, 3, .08, 'b');
+  head(20.8, 3.6, .5, 1.9, .08, 'k', false);
+  const pal = {b:[hexRGB('#e39a5d'), hexRGB('#b5603d'), hexRGB('#7c3a33')], d:[hexRGB('#8a4638'), hexRGB('#7c3a33'), hexRGB('#5e2a2a')], w:[hexRGB('#fbe0b8'), hexRGB('#f2cc9c'), hexRGB('#d9a878')], k:[hexRGB('#f2a0a0'), hexRGB('#e58c8c'), hexRGB('#c06a6a')]};
+  const P = new Pix(w, h), fill = new Uint8Array(w*h);
+  const Lx = .55, Ly = -.83;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    const u = (x - 1 + .5)/k, v = (y - 1 + .5)/k; let col = null;
+    for (const p of parts){
+      const dx = u - p.cx, dy = v - p.cy, lx = dx*p.c + dy*p.s, ly = -dx*p.s + dy*p.c;
+      const nx = lx/p.rx, ny = ly/p.ry;
+      if (nx*nx + ny*ny <= 1){
+        const wx = nx*p.c - ny*p.s, wy = nx*p.s + ny*p.c, sh = wx*Lx + wy*Ly;
+        const tone = !p.shade ? 1 : sh > .5 ? 0 : sh < -.45 ? 2 : 1;
+        col = pal[p.col][tone];
+      }
+    }
+    if (col){ P.u[y*w + x] = rgbU(col); fill[y*w + x] = 1; }
+  }
+  const OUT = U('#2a1424');
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    if (fill[y*w + x]) continue;
+    if ((x > 0 && fill[y*w + x-1]) || (x < w-1 && fill[y*w + x+1]) || (y > 0 && fill[(y-1)*w + x]) || (y < h-1 && fill[(y+1)*w + x])) P.u[y*w + x] = OUT;
+  }
+  const spot = (bx, by, c) => { const x = Math.round(bx*k + 1 - .5), y = Math.round(by*k + 1 - .5); if (fill[y*w + x]) P.u[y*w + x] = c; };
+  const ex = hx + (22.2 - hx)*hs, ey = hy + (7.6 - hy)*hs + hdy;
+  spot(ex, ey, U('#1a0c16'));
+  if (joey) spot(ex + .9/k*.5, ey - .9/k*.5, U('#1a0c16'));
+  spot(hx + (27.1 - hx)*hs, hy + (9.2 - hy)*hs + hdy, U('#1a0c16'));
+  return P.canvas();
+}
+const GLYPH = {
+  q: [' ### ','#   #','    #','   # ','  #  ','     ','  #  '],
+  h: [' ## ## ','#######','#######',' ##### ','  ###  ','   #   '],
+  x: ['  #  ','  #  ','  #  ','  #  ','  #  ','     ','  #  ']
+};
+function glyph(g, x, y, col){ ctx.fillStyle = col; g.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '#') ctx.fillRect(x + i, y + j, 1, 1); }); }
+function bubble(g, cx, by, col){
+  const gw = g[0].length, gh = g.length, bw = gw + 4, bh = gh + 4, x = Math.round(cx - bw/2), y = Math.round(by - bh - 3);
+  ctx.fillStyle = '#2a1424'; ctx.fillRect(x + 1, y, bw - 2, bh); ctx.fillRect(x, y + 1, bw, bh - 2); ctx.fillRect(Math.round(cx) - 1, y + bh, 3, 2); ctx.fillRect(Math.round(cx), y + bh + 2, 1, 1);
+  ctx.fillStyle = '#fff1d6'; ctx.fillRect(x + 1, y + 1, bw - 2, bh - 2); ctx.fillRect(Math.round(cx), y + bh - 1, 1, 2);
+  glyph(g, x + 2, y + 2, col);
+}
+const HEART = [' oo oo ','ohhohho','ohhhhho',' ohhho ','  oho  ','   o   '];
+function heart(x, y){ HEART.forEach((row, j) => { for (let i = 0; i < row.length; i++){ const c = row[i]; if (c === ' ') continue; ctx.fillStyle = c === 'o' ? '#2a1424' : (i < 3 && j < 2 ? '#ffb0c0' : '#ff5a7a'); ctx.fillRect(Math.round(x) + i, Math.round(y) + j, 1, 1); } }); }
+const GALAH = [['p.....p','.p...p.','..gGg..'],['.......','..gGg..','pp...pp']];
+function galah(x, y, f){ GALAH[f].forEach((row, j) => { for (let i = 0; i < row.length; i++){ const c = row[i]; if (c === '.') continue; ctx.fillStyle = c === 'p' ? '#9c8aa8' : c === 'G' ? '#ff8ab0' : '#2a1424'; ctx.fillRect(Math.round(x) + i, Math.round(y) + j, 1, 1); } }); }
+
+/* ================= scene & animation ================= */
+const scene = (function(){
+  let p = progress(), jx = 0, timeline = null, particles = [], birds = [], leaves = [], flies = [], drift = [];
+  let nextFlock = performance.now() + 3000, nextLeaf = 0, nextIdle = performance.now() + 4000, twitchUntil = 0, nextTwitch = 0, mumHop = 0, found = p >= 1;
+  let blades = [];
+  function geom(){
+    const mw = SPR.mum.width, jw = SPR.joey.width;
+    const mumX = Math.round(W*.84), startX = Math.round(W*.13), endX = mumX - Math.round(mw*.75);
+    return {mumX, startX, endX, y: GY, mw, jw};
+  }
+  function layout(){
+    const R = mulberry(77 + DAY);
+    blades = []; for (let x = 0; x < W; x += 2) if (R() < .7) blades.push({x: x + Math.floor(R()*2), h: 2 + Math.floor(R()*4), tip: R() < .3, ph: R()*6, y: GY + 1 + Math.floor(R()*4)});
+    flies = []; for (let i = 0; i < Math.max(8, W/18); i++) flies.push({x: R()*W, y: HZ + 6 + R()*(GY - HZ - 6), vx: 0, vy: 0, ph: R()*6});
+    drift = []; for (let i = 0; i < 3; i++) drift.push({x: R()*W, y: Math.round(HZ*(.1 + R()*.35)), len: Math.round(W*(.08 + R()*.12)), v: .02 + R()*.03});
+    const G = geom(); jx = G.startX + (G.endX - G.startX)*p;
+  }
+  function hopTo(np){
+    const G = geom(), from = jx, to = G.startX + (G.endX - G.startX)*np;
+    const n = Math.max(1, Math.round(Math.abs(to - from) / (G.jw*1.4)));
+    timeline = {from, to, n, t0: performance.now(), dur: 460, last: -1, found: np >= 1};
+    p = np;
+  }
+  function idleHop(){ timeline = {from: jx, to: jx, n: 1, t0: performance.now(), dur: 420, last: -1, quiet: true}; }
+  function dust(x, y, n = 6){ for (let i = 0; i < n; i++) particles.push({x, y, vx: (Math.random()-.5)*1.4, vy: -Math.random()*.6, life: 1, kind: 'dust'}); }
+  function sparkle(){ const G = geom(); for (let i = 0; i < 10; i++) particles.push({x: jx + (Math.random()-.5)*G.jw*2, y: G.y - Math.random()*G.jw*1.5, vx: 0, vy: -.15 - Math.random()*.2, life: 1, kind: 'spark'}); }
+  function hearts(x, y){ for (let i = 0; i < 3; i++) particles.push({x: x + (Math.random()-.5)*8, y, vx: 0, vy: -.25 - Math.random()*.15, life: 1.6, kind: 'heart', ph: Math.random()*6}); }
+
+  function drawSprite(img, x, y, facing, sx = 1, sy = 1){
+    const w = img.width*sx, h = img.height*sy;
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(facing, 1);
+    ctx.drawImage(img, Math.round(-w/2), Math.round(-h + 1), Math.round(w), Math.round(h)); ctx.restore();
+  }
+  function frame(now){
+    requestAnimationFrame(frame);
+    if (!BG) return;
+    const G = geom();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(BG, 0, 0);
+    // twinkle
+    for (let i = 0; i < 4; i++){ const t = (now/700 + i*1.7) % 4; if (t < .4){ const x = (i*97 + DAY*13) % W, y = (i*41 + 7) % Math.round(HZ*.25); ctx.fillStyle = '#fff6dc'; ctx.fillRect(x-1, y, 3, 1); ctx.fillRect(x, y-1, 1, 3); } }
+    // drifting high cloud wisps
+    for (const d of drift){ d.x += d.v; if (d.x > W + d.len) d.x = -d.len; ctx.fillStyle = '#7a3077'; ctx.fillRect(Math.round(d.x), d.y, d.len, 1); ctx.fillStyle = '#c24f7e'; ctx.fillRect(Math.round(d.x) + 3, d.y + 1, d.len - 6, 1); }
+    // galahs
+    if (now > nextFlock){
+      const n = 3 + Math.floor(Math.random()*5), dir = Math.random() < .5 ? 1 : -1, y = HZ*(.2 + Math.random()*.4);
+      for (let i = 0; i < n; i++) birds.push({x: dir > 0 ? -10 - i*9 : W + 10 + i*9, y: y + (i%2)*4 + Math.random()*3, v: dir*(.35 + Math.random()*.1), ph: Math.random()*6});
+      nextFlock = now + 10000 + Math.random()*15000;
+      sfx.flock();
+    }
+    birds = birds.filter(b => b.x > -60 && b.x < W + 60);
+    for (const b of birds){ b.x += b.v; b.ph += .12; galah(b.x, b.y + Math.sin(b.ph*.5), Math.sin(b.ph) > 0 ? 0 : 1); }
+    // falling gum leaves
+    if (now > nextLeaf && TREE_TIPS.length){ const t = TREE_TIPS[Math.floor(Math.random()*TREE_TIPS.length)]; leaves.push({x: t[0], y: t[1] + t[2], ph: Math.random()*6, c: Math.random() < .5 ? '#e48e52' : '#5f7a45'}); nextLeaf = now + 1500 + Math.random()*3500; }
+    leaves = leaves.filter(l => l.y < H);
+    for (const l of leaves){ l.y += .18; l.ph += .05; l.x += Math.sin(l.ph)*.35; ctx.fillStyle = l.c; const f = Math.sin(l.ph*2) > 0; ctx.fillRect(Math.round(l.x), Math.round(l.y), f ? 2 : 1, f ? 1 : 2); }
+    // fireflies
+    for (const f of flies){
+      f.ph += .03; f.x += Math.sin(f.ph*1.3)*.12; f.y += Math.cos(f.ph)*.06;
+      const b = (Math.sin(now/400 + f.ph*5) + 1)/2;
+      if (b > .55){ ctx.fillStyle = 'rgba(255,214,90,.35)'; ctx.fillRect(Math.round(f.x) - 1, Math.round(f.y), 3, 1); ctx.fillRect(Math.round(f.x), Math.round(f.y) - 1, 1, 3); }
+      if (b > .25){ ctx.fillStyle = b > .7 ? '#fff6b0' : '#ffcf5a'; ctx.fillRect(Math.round(f.x), Math.round(f.y), 1, 1); }
+    }
+    // joey motion
+    let jy = 0, sxj = 1, syj = 1, pose = 'stand';
+    if (timeline){
+      const T = timeline, el = now - T.t0, i = Math.floor(el / T.dur);
+      if (i >= T.n){ jx = T.to; if (!T.quiet) { sfx.thud(); dust(jx, G.y); } if (T.found && !found){ found = true; mumHop = now; sfx.found(); hearts((jx + G.mumX)/2, G.y - G.mw*1.2); } timeline = null; nextIdle = now + 3500 + Math.random()*4000; }
+      else {
+        const k = (el % T.dur)/T.dur;
+        if (i !== T.last){ if (i > 0 && !T.quiet){ sfx.thud(); dust(jx, G.y, 4); } T.last = i; T.boinged = false; }
+        if (k < .18){ sxj = 1.2; syj = .78; }
+        else if (k < .82){
+          const a = (k - .18)/.64; pose = 'air';
+          if (!T.boinged){ T.boinged = true; if (!T.quiet) sfx.boing(i); }
+          jx = T.from + (T.to - T.from)*((i + a)/T.n);
+          jy = -Math.sin(a*Math.PI)*G.jw*(T.quiet ? .45 : .9);
+          sxj = .88; syj = 1.14;
+        } else { const a = (k - .82)/.18; sxj = 1.2 - .2*a; syj = .8 + .2*a; jx = T.from + (T.to - T.from)*((i + 1)/T.n); }
+      }
+    } else if (now > nextIdle && !found && state.guesses.length === 0){ idleHop(); }
+    else if (found && now - mumHop > 1700){ mumHop = now; hearts((jx + G.mumX)/2, G.y - G.mw*1.2); }
+    // mum
+    if (now > nextTwitch){ twitchUntil = now + 220; nextTwitch = now + 2000 + Math.random()*3000; }
+    let my = 0, msx = 1, msy = 1;
+    if (found){ const a = ((now - mumHop) % 1700)/1700; if (a < .35){ const b = a/.35; my = -Math.sin(b*Math.PI)*G.mw*.25; msx = .94; msy = 1.06; } }
+    else { msy = 1 + Math.sin(now/700)*.015; }
+    // shadows
+    ctx.fillStyle = 'rgba(16,6,28,.45)';
+    const shw = Math.round(G.mw*.7); ctx.fillRect(G.mumX - shw/2, G.y + 1, shw, 1); ctx.fillRect(G.mumX - shw/2 + 2, G.y + 2, shw - 4, 1);
+    const jsw = Math.round(G.jw*.8*(1 + jy/(G.jw*2))); ctx.fillRect(Math.round(jx - jsw/2), G.y + 1, Math.max(2, jsw), 1);
+    drawSprite(now < twitchUntil ? SPR.mumT : SPR.mum, G.mumX, G.y + my, -1, msx, msy);
+    const idleBreath = !timeline ? 1 + (Math.sin(now/450) > .6 ? .04 : 0) : 1;
+    drawSprite(pose === 'air' ? SPR.joeyAir : SPR.joey, jx, G.y + jy, 1, sxj, syj*idleBreath);
+    // speech bubbles
+    if (!found && state.guesses.length === 0 && !timeline && Math.floor(now/1600) % 3 !== 2) bubble(GLYPH.q, jx + 2, G.y - SPR.joey.height - 1, '#c2413a');
+    if (found) bubble(HEART.map(r=>r.replace(/[oh]/g,'#')), G.mumX - 4, G.y - G.mw*1.2 + my, '#ff5a7a');
+    // particles
+    particles = particles.filter(q => q.life > 0);
+    for (const q of particles){
+      q.x += q.vx; q.y += q.vy;
+      if (q.kind === 'dust'){ q.life -= .035; q.vx *= .94; ctx.fillStyle = q.life > .5 ? '#d9a08a' : '#a8707a'; const s = q.life > .6 ? 2 : 1; ctx.fillRect(Math.round(q.x), Math.round(q.y) - s, s, s); }
+      else if (q.kind === 'spark'){ q.life -= .02; ctx.fillStyle = q.life > .5 ? '#fff6b0' : '#ffcf5a'; const x = Math.round(q.x), y = Math.round(q.y); ctx.fillRect(x, y, 1, 1); if (q.life > .4){ ctx.fillRect(x-1, y, 3, 1); ctx.fillRect(x, y-1, 1, 3); } }
+      else if (q.kind === 'heart'){ q.life -= .012; q.ph += .08; heart(q.x + Math.sin(q.ph)*2 - 3, q.y); }
+    }
+    // foreground grass in front of feet
+    for (const b of blades){
+      const sw = Math.sin(now/900 + b.ph) > .5 ? 1 : 0;
+      for (let s = 0; s < b.h; s++){ ctx.fillStyle = s === b.h - 1 && b.tip ? '#d0874a' : '#26112c'; ctx.fillRect(b.x + (s > b.h/2 ? sw : 0), b.y - s, 1, 1); }
+    }
+  }
+  requestAnimationFrame(frame);
+  return {hopTo, layout, sparkle};
+})();
+
+function resize(){
+  const vw = innerWidth || document.documentElement.clientWidth, vh = innerHeight || document.documentElement.clientHeight;
+  if (vw < 20 || vh < 20){ setTimeout(resize, 250); return; }
+  PX = Math.max(2, Math.min(6, Math.round(Math.min(vw, vh)/190)));
+  W = Math.ceil(vw/PX); H = Math.ceil(vh/PX);
+  const tall = vh > vw*1.3;
+  HZ = Math.round(H*(tall ? .74 : .64)); GY = Math.round(H*(tall ? .92 : .875));
+  cvs.width = W; cvs.height = H; cvs.style.width = W*PX + 'px'; cvs.style.height = H*PX + 'px';
+  SPR = {mum: makeRoo(), mumT: makeRoo({twitch: true}), joey: makeRoo({joey: true}), joeyAir: makeRoo({joey: true, pose: 'air'})};
+  paintWorld(); scene.layout();
+}
+let rt; addEventListener('resize', ()=>{ clearTimeout(rt); rt = setTimeout(resize, 150); });
+
+/* ================= sound: soft chiptune, bush birds, juicy SFX ================= */
+const sfx = (function(){
+  let ac = null, master, musicBus, sfxBus, ambBus, send, mode = store.get('kg-sound-mode', 0), musicTimer = null, birdTimer = null;
+  const btn = $('soundBtn');
+  const ICONS = [
+    '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="6" width="3" height="4"/><rect x="4" y="4" width="2" height="8"/><rect x="6" y="2" width="2" height="12"/><rect x="10" y="3" width="2" height="7"/><rect x="12" y="3" width="3" height="2"/><rect x="8" y="9" width="3" height="3"/></svg>',
+    '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="6" width="3" height="4"/><rect x="4" y="4" width="2" height="8"/><rect x="6" y="2" width="2" height="12"/><rect x="10" y="6" width="2" height="4"/><rect x="13" y="4" width="2" height="8"/></svg>',
+    '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="6" width="3" height="4"/><rect x="4" y="4" width="2" height="8"/><rect x="6" y="2" width="2" height="12"/><rect x="10" y="5" width="2" height="2"/><rect x="12" y="7" width="2" height="2"/><rect x="14" y="5" width="2" height="2"/><rect x="10" y="9" width="2" height="2"/><rect x="14" y="9" width="2" height="2"/></svg>'];
+  const LABEL = ['Music, birds and sounds on', 'Birds and sounds only', 'Sound off'];
+  const paint = () => { btn.innerHTML = ICONS[mode]; btn.title = LABEL[mode]; btn.setAttribute('aria-label', LABEL[mode]); };
+  paint();
+  const mf = m => 440*Math.pow(2, (m - 69)/12);
+  function init(){
+    if (ac) return true;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    ac = new AC();
+    master = ac.createGain(); master.gain.value = .8; master.connect(ac.destination);
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.connect(master);
+    const d = ac.createDelay(1), fb = ac.createGain(), lp = ac.createBiquadFilter();
+    d.delayTime.value = .27; fb.gain.value = .3; lp.type = 'lowpass'; lp.frequency.value = 2600;
+    send = ac.createGain(); send.gain.value = .28; send.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(comp);
+    musicBus = ac.createGain(); musicBus.gain.value = .2;
+    const mlp = ac.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 2200; musicBus.connect(mlp); mlp.connect(comp); mlp.connect(send);
+    sfxBus = ac.createGain(); sfxBus.gain.value = .5; sfxBus.connect(comp); sfxBus.connect(send);
+    ambBus = ac.createGain(); ambBus.gain.value = .32; ambBus.connect(comp); ambBus.connect(send);
+    return true;
+  }
+  function voice(bus, t, f0, f1, dur, vol, type = 'square', pan = 0, attack = .004){
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
+    o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur*.9);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g);
+    if (pan && ac.createStereoPanner){ const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(bus); } else g.connect(bus);
+    o.start(t); o.stop(t + dur + .02);
+  }
+  function noise(bus, t, dur, vol, freq, type = 'lowpass'){
+    const b = ac.createBuffer(1, Math.ceil(ac.sampleRate*dur), ac.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random()*2 - 1)*(1 - i/d.length);
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = b; f.type = type; f.frequency.value = freq; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(bus); s.start(t);
+  }
+  const ok = () => ac && mode < 2;
+  const now = () => ac.currentTime + .01;
+  /* ---- music: gentle sunset loop, melody re-seeded daily ---- */
+  const CH = [[50,54,57],[47,50,54],[43,47,50],[45,49,52]]; // D, Bm, G, A
+  const PENTA = [74,76,78,81,83,86,88];
+  const mel = (function(){ const R = mulberry(31 + DAY); const out = []; let idx = 2; for (let i = 0; i < 64; i++){ if (R() < .38){ idx = Math.max(0, Math.min(PENTA.length-1, idx + Math.round((R()-.5)*3))); out.push(PENTA[idx]); } else out.push(0); } return out; })();
+  let step = 0, nextT = 0;
+  const BEAT = 60/80, E = BEAT/2;
+  function schedule(){
+    if (!ac || mode !== 0) return;
+    while (nextT < ac.currentTime + .25){
+      const bar = Math.floor(step/8) % 4, s = step % 8, ch = CH[bar];
+      const arp = [0,1,2,1,0,2,1,2][s];
+      voice(musicBus, nextT, mf(ch[arp] + 12), mf(ch[arp] + 12), .32, .09, 'triangle');
+      if (s === 0 || s === 4) voice(musicBus, nextT, mf(ch[0] - 12), mf(ch[0] - 12), BEAT*1.9, .16, 'sine', 0, .02);
+      if (s === 0) ch.forEach((n,i) => voice(musicBus, nextT, mf(n + 12), mf(n + 12)*1.002, BEAT*4, .025, 'sine', (i-1)*.4, .4));
+      const m = mel[step % 64]; if (m) voice(musicBus, nextT, mf(m), mf(m), .45, .07, 'square', .15);
+      step++; nextT += E;
+    }
+  }
+  function startMusic(){ clearInterval(musicTimer); if (mode !== 0) return; nextT = ac.currentTime + .1; musicTimer = setInterval(schedule, 60); }
+  /* ---- birds: cute chirps, bellbird dings, a little whipbird ---- */
+  const BIRDS = {
+    chirp(){ const t = now(), pan = Math.random()*1.6 - .8, f = 2600 + Math.random()*1400, n = 2 + (Math.random()*3|0); for (let i = 0; i < n; i++) voice(ambBus, t + i*.09, f, f*1.35, .06, .05, 'square', pan); },
+    bell(){ const t = now(), pan = Math.random()*1.6 - .8, f = 2700 + Math.random()*500; for (let i = 0; i < 1 + (Math.random()*3|0); i++){ voice(ambBus, t + i*.26, f, f, .4, .07, 'sine', pan); voice(ambBus, t + i*.26, f*2, f*2, .12, .015, 'sine', pan); } },
+    whip(){ const t = now(), pan = Math.random()*1.2 - .6; voice(ambBus, t, 1400, 2300, .9, .05, 'sine', pan, .1); voice(ambBus, t + .92, 1800, 6500, .05, .08, 'square', pan); voice(ambBus, t + 1.1, 2200, 1900, .07, .04, 'square', -pan); voice(ambBus, t + 1.24, 2200, 1900, .07, .04, 'square', -pan); },
+    trill(){ const t = now(), pan = Math.random()*1.6 - .8, f = 5200 + Math.random()*900; for (let i = 0; i < 9; i++) voice(ambBus, t + i*.05, f*(1 - i*.01), f*(1 - i*.01)*.9, .035, .025, 'square', pan); }
+  };
+  const BW = [['chirp',4],['bell',3],['trill',2],['whip',1]];
+  function birdLoop(){
+    clearTimeout(birdTimer); if (!ok()) return;
+    let r = Math.random()*10, k = 'chirp'; for (const [n,w] of BW){ if ((r -= w) < 0){ k = n; break; } }
+    try{ BIRDS[k](); }catch(e){}
+    birdTimer = setTimeout(birdLoop, 2500 + Math.random()*6000);
+  }
+  function start(){ if (mode === 2 || !init()) return; ac.resume(); startMusic(); clearTimeout(birdTimer); birdTimer = setTimeout(birdLoop, 1200); }
+  function stopAll(){ clearInterval(musicTimer); clearTimeout(birdTimer); }
+  btn.onclick = e => { e.stopPropagation(); mode = (mode + 1) % 3; store.set('kg-sound-mode', mode); paint(); stopAll(); if (mode < 2){ start(); api.click(); } else if (ac) ac.suspend(); };
+  const first = () => { if (mode < 2) start(); removeEventListener('pointerdown', first); removeEventListener('keydown', first); };
+  addEventListener('pointerdown', first); addEventListener('keydown', first);
+  document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden){ stopAll(); ac.suspend(); } else if (mode < 2){ start(); } });
+  const NOTES = [74, 78, 81, 86];
+  const api = {
+    tick(){ if (!ok()) return; voice(sfxBus, now(), 1500 + Math.random()*300, 1400, .025, .05, 'square'); },
+    note(k){ if (!ok()) return; const t = now(), m = NOTES[Math.min(k, 3) - 1] + 12; voice(sfxBus, t, mf(m), mf(m), .16, .1, 'square'); voice(sfxBus, t + .05, mf(m + 12), mf(m + 12), .1, .04, 'triangle'); },
+    error(){ if (!ok()) return; const t = now(); voice(sfxBus, t, 196, 180, .09, .1, 'square'); voice(sfxBus, t + .1, 156, 140, .14, .1, 'square'); },
+    boing(i = 0){ if (!ok()) return; const t = now(), b = 320 + (i % 3)*30; voice(sfxBus, t, b, b*2.6, .14, .12, 'sine'); voice(sfxBus, t, b*2, b*5, .08, .03, 'square'); },
+    thud(){ if (!ok()) return; const t = now(); voice(sfxBus, t, 130, 60, .1, .2, 'sine'); noise(sfxBus, t, .07, .12, 600); },
+    accept(len){ if (!ok()) return; const t = now(), sc = [74,76,78,81,83,86,88,90,93,95,98,100]; const n = Math.min(len, 12); for (let i = 0; i < n; i++) voice(sfxBus, t + i*.045, mf(sc[i]), mf(sc[i]), .12, .06, 'square'); },
+    meh(){ if (!ok()) return; const t = now(); voice(sfxBus, t, mf(81), mf(81), .1, .06, 'triangle'); voice(sfxBus, t + .09, mf(78), mf(78), .16, .06, 'triangle'); },
+    found(){ if (!ok()) return; const t = now(); [74,78,81,86,90,93,98].forEach((m,i) => { voice(sfxBus, t + i*.07, mf(m), mf(m), .3, .08, 'square'); voice(sfxBus, t + i*.07, mf(m - 12), mf(m - 12), .3, .05, 'triangle'); }); [0,.12,.24].forEach(d => voice(sfxBus, t + .55 + d, 4200, 5200, .1, .03, 'sine')); },
+    click(){ if (!ok()) return; voice(sfxBus, now(), 900, 1200, .04, .06, 'square'); },
+    flock(){ if (!ok()) return; const t = now(); for (let i = 0; i < 4; i++) voice(ambBus, t + i*.13 + Math.random()*.05, 1700 + Math.random()*500, 1300, .09, .05, 'sawtooth', Math.random()*1.4 - .7); }
+  };
+  return api;
+})();
+
+/* ================= boot ================= */
+renderHops(); renderMeter(false);
+resize();
+loadWords().then(()=>{ renderHops(); }).catch(()=>{ say("Couldn't load the word list. Refresh to try again."); });
+if (!store.get('kg-seen-help', false)){ $('help').classList.add('open'); store.set('kg-seen-help', true); }
+else if (state.done) setTimeout(openResults, 700);
+</script>
+</body>
+</html>
