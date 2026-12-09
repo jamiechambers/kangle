@@ -59,6 +59,15 @@ h1{font-weight:700;font-size:28px;margin:0;line-height:1;letter-spacing:1px}
 .cell.on.h1{background:var(--sun);box-shadow:inset 0 -3px 0 0 #e0a43a,inset 0 2px 0 0 #fff0b0}
 .cell.on.h2{background:#7fb24a;box-shadow:inset 0 -3px 0 0 #4f8a3c,inset 0 2px 0 0 #b6dc7a}
 .cells{gap:2px}
+.cell.ghost{background:var(--hot);box-shadow:inset 0 -3px 0 0 var(--hot-dk),inset 0 2px 0 0 #ffb08a;opacity:.3;animation:ghost 1.1s ease-in-out infinite}
+.cell.ghost.h1{background:var(--sun);box-shadow:inset 0 -3px 0 0 #e0a43a,inset 0 2px 0 0 #fff0b0}
+.cell.ghost.h2{background:#7fb24a;box-shadow:inset 0 -3px 0 0 #4f8a3c,inset 0 2px 0 0 #b6dc7a}
+.cell.ghost.ready{animation-name:ghostReady}
+.cell.ghost.new{animation:ghostIn .18s ease-out,ghost 1.1s ease-in-out .18s infinite}
+.cell.ghost.ready.new{animation:ghostIn .18s ease-out,ghostReady 1.1s ease-in-out .18s infinite}
+@keyframes ghost{0%,100%{opacity:.22}50%{opacity:.5}}
+@keyframes ghostReady{0%,100%{opacity:.45}50%{opacity:.85}}
+@keyframes ghostIn{0%{opacity:.9;transform:scaleY(1.5)}100%{opacity:.3;transform:none}}
 .hop.h0{box-shadow:inset 0 0 0 2px #e2c79a,inset 6px 0 0 0 var(--hot)}.hop.h1{box-shadow:inset 0 0 0 2px #e2c79a,inset 6px 0 0 0 var(--sun)}.hop.h2{box-shadow:inset 0 0 0 2px #e2c79a,inset 6px 0 0 0 #7fb24a}
 .hop.h0,.hop.h1,.hop.h2{padding-left:16px}
 .center{text-align:center}
@@ -123,7 +132,7 @@ h1,.tile,input,button.go,.preview,.hop,.ex,.verdict,.stats div,.meter b,.modal h
 h1{font-size:36px;letter-spacing:2px}.tile{font-size:52px}input{font-size:28px}button.go{font-size:26px}.preview{font-size:30px}.hop{font-size:25px}.ex{font-size:23px}.verdict{font-size:30px}.stats div{font-size:34px}.meter b{font-size:24px}.modal h2{font-size:32px}.mum-words li{font-size:20px}
 .hop.empty,.hop .n{font-family:"Pixelify Sans",monospace}
 @media (max-width:380px){.tile{width:50px;height:54px;font-size:44px}h1{font-size:31px}}
-@media (prefers-reduced-motion:reduce){.tile,.tile.pop,.cell.on,.hop.new,.shake,.modal .card{animation:none}}
+@media (prefers-reduced-motion:reduce){.cell.ghost,.cell.ghost.ready,.cell.ghost.new{animation:none;opacity:.45}.tile,.tile.pop,.cell.on,.hop.new,.shake,.modal .card{animation:none}}
 </style>
 </head>
 <body>
@@ -266,7 +275,7 @@ const input = $('word'), msg = $('msg');
 
 let shownMetres = (GOAL - Math.min(total(), GOAL)) * M_PER;
 function renderMeter(animate){
-  let c = 0;
+  let c = 0; ghostCount = 0;
   state.guesses.forEach((g, h) => { for (let i = 0; i < g.length && c < GOAL; i++, c++){ cells[c].className = 'cell on h' + h; } });
   for (; c < GOAL; c++) cells[c].className = 'cell';
   const goal = (GOAL - Math.min(total(), GOAL)) * M_PER;
@@ -278,6 +287,19 @@ function renderMeter(animate){
     $('metres').textContent = shownMetres;
     if (k < 1) requestAnimationFrame(tick);
   })(t0);
+}
+let ghostCount = 0;
+function ghostMeter(w){
+  const base = Math.min(total(), GOAL);
+  const n = (state.done || !w) ? 0 : Math.min(w.length, GOAL - base);
+  const ready = marks(w || '').length >= 3, hop = Math.min(state.guesses.length, HOPS - 1);
+  for (let c = base; c < GOAL; c++){
+    const i = c - base;
+    if (i < n){
+      cells[c].className = 'cell ghost h' + hop + (ready ? ' ready' : '') + (i >= ghostCount ? ' new' : '');
+    } else cells[c].className = 'cell';
+  }
+  ghostCount = n;
 }
 function renderHops(newIdx = -1){
   const ul = $('hops'); ul.innerHTML = '';
@@ -297,6 +319,7 @@ input.addEventListener('input', ()=>{
   const w = input.value.toLowerCase().replace(/[^a-z]/g,'');
   $('preview').innerHTML = w ? markup(w) : '';
   if (msg.className === 'msg') say('');
+  ghostMeter(w);
   const k = marks(w).length;
   tiles.forEach((t,i)=> t.classList.toggle('lit', i < k));
   if (k > litCount){ const t = tiles[k-1]; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); sfx.note(k); }
@@ -304,7 +327,7 @@ input.addEventListener('input', ()=>{
   litCount = k; lastLen = w.length;
 });
 function shake(){ const c = $('game'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); sfx.error(); }
-function resetTyping(){ input.value = ''; $('preview').innerHTML = ''; tiles.forEach(t=>t.classList.remove('lit')); litCount = 0; lastLen = 0; }
+function resetTyping(){ input.value = ''; $('preview').innerHTML = ''; ghostMeter(''); tiles.forEach(t=>t.classList.remove('lit')); litCount = 0; lastLen = 0; }
 
 $('form').addEventListener('submit', e=>{
   e.preventDefault(); if (state.done || !dictReady) return;

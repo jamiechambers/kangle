@@ -121,7 +121,7 @@ async function api(req, env, url) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (url.protocol === 'http:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+    if (url.protocol === 'http:' && !env.DEV) {
       url.protocol = 'https:'; return Response.redirect(url.toString(), 301);
     }
     if (url.pathname.startsWith('/api/')) {
