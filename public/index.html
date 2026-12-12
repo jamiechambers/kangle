@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="description" content="Kangle: a daily Aussie word game. Find words with the joey's three letters in order and hop home to Mum.">
 <meta name="theme-color" content="#1a1033">
 <meta property="og:title" content="Kangle">
@@ -28,8 +28,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#1a1033;overflow:hidden;color-scheme:light}
 body{font-family:"Pixelify Sans",ui-monospace,monospace;color:var(--ink);-webkit-font-smoothing:none;font-smooth:never}
-#scene{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;display:block}
-.ui{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;padding-block:calc(14px + env(safe-area-inset-top, 0px)) 16px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));overflow-y:auto;pointer-events:none}
+#scene{position:fixed;left:0;top:var(--vvt,0px);image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.ui{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);z-index:3;display:flex;flex-direction:column;align-items:center;padding-block:calc(14px + env(safe-area-inset-top, 0px)) 16px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));overflow-y:auto;pointer-events:none}
 /* pixel panel: notched corners via box-shadow */
 .panel{background:var(--panel);position:relative;
   box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink),
@@ -88,6 +88,12 @@ h1{font-weight:700;font-size:28px;margin:0;line-height:1;letter-spacing:1px}
 .board .join button.go{font-size:22px;padding:0 14px}
 .board .note{font-size:14px;color:var(--ink-soft);text-align:center;margin:4px 0 0}
 .board .err{color:var(--bad)}
+.board .tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0 0 6px}
+.board .tabs button,.board .link{font:inherit;font-size:15px;background:none;border:0;padding:4px 2px;color:var(--ink-soft);cursor:pointer}
+.board .tabs button.on{color:var(--ink);font-size:17px}
+.board .link{color:var(--hot-dk);text-decoration:underline;text-underline-offset:3px}
+.board .foot{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:8px}
+.board .join[hidden]{display:none}
 .meter b{color:var(--ink);font-weight:700;font-size:18px;min-width:3ch;text-align:right;display:inline-block}
 form{display:flex;gap:10px;margin:0 4px}
 input{flex:1;min-width:0;font:inherit;font-size:22px;padding:8px 10px;border:0;background:#fffaf0;color:var(--ink);text-transform:lowercase;letter-spacing:2px;
@@ -112,7 +118,7 @@ button.go:disabled{filter:grayscale(.7);opacity:.6;cursor:default}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .modal{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(16,6,28,.55)}
 .modal.open{display:flex}
-.modal .card{max-height:calc(100vh - 40px);overflow-y:auto;animation:drop .4s cubic-bezier(.3,1.5,.5,1)}
+.modal .card{max-height:calc((100vh - 40px) / var(--z, 1));overflow-y:auto;animation:drop .4s cubic-bezier(.3,1.5,.5,1)}
 .modal h2{font-weight:700;font-size:24px;margin:2px 0 8px;text-align:center}
 .modal p{margin:8px 0;font-size:16px;line-height:1.4}
 .close{position:absolute;top:6px;right:10px;background:none;border:0;font:inherit;font-size:26px;cursor:pointer;color:var(--ink-soft)}
@@ -132,6 +138,13 @@ h1,.tile,input,button.go,.preview,.hop,.ex,.verdict,.stats div,.meter b,.modal h
 h1{font-size:36px;letter-spacing:2px}.tile{font-size:52px}input{font-size:28px}button.go{font-size:26px}.preview{font-size:30px}.hop{font-size:25px}.ex{font-size:23px}.verdict{font-size:30px}.stats div{font-size:34px}.meter b{font-size:24px}.modal h2{font-size:32px}.mum-words li{font-size:20px}
 .hop.empty,.hop .n{font-family:"Pixelify Sans",monospace}
 @media (max-width:380px){.tile{width:50px;height:54px;font-size:44px}h1{font-size:31px}}
+body.portrait .ui{padding-top:calc(8px + env(safe-area-inset-top, 0px));padding-bottom:calc(10px + env(safe-area-inset-bottom, 0px))}
+body.portrait #game{margin-top:auto}
+body.kb #game header,body.kb #game .hops{display:none}
+body.kb .tiles{margin:6px 0 6px}body.kb .tile{width:46px;height:48px;font-size:40px}
+body.kb .preview{min-height:24px;margin-top:6px}
+@media (min-width:860px) and (min-height:700px){.card{--z:1.3;zoom:1.3}.modal p{font-size:17px}.small{font-size:14px!important}}
+@media (min-width:1280px) and (min-height:860px){.card{--z:1.5;zoom:1.5}}
 @media (prefers-reduced-motion:reduce){.cell.ghost,.cell.ghost.ready,.cell.ghost.new{animation:none;opacity:.45}.tile,.tile.pop,.cell.on,.hop.new,.shake,.modal .card{animation:none}}
 </style>
 </head>
@@ -154,10 +167,10 @@ h1{font-size:36px;letter-spacing:2px}.tile{font-size:52px}input{font-size:28px}b
       </div>
     </header>
     <div class="tiles" id="tiles" aria-label="Today's letters"></div>
-    <div class="meter" aria-live="polite"><b id="metres">100</b> m <div class="cells" id="cells"></div> Mum</div>
+    <div class="meter" aria-live="polite"><b id="metres">200</b> m <div class="cells" id="cells"></div> Mum</div>
     <form id="form" autocomplete="off">
       <input id="word" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="type a word" aria-label="Your word" maxlength="40">
-      <button class="go" id="go" type="submit">HOP</button>
+      <button class="go" id="go" type="submit">Hop</button>
     </form>
     <div class="preview" id="preview"></div>
     <div class="msg" id="msg" role="status"></div>
@@ -172,9 +185,9 @@ h1{font-size:36px;letter-spacing:2px}.tile{font-size:52px}input{font-size:28px}b
     <p>A little joey is lost in the bush. Today the joey is three letters.</p>
     <p>Think of words that have those letters <b>in the same order</b>. Other letters can sit in between. Longer words hop further.</p>
     <p class="ex">T N G &rarr; <b>t</b>a<b>ng</b>le + s<b>t</b>re<b>ng</b>th + <b>t</b>hi<b>ng</b>s = 20</p>
-    <p>You get <b>3 hops</b>, one word each. Every letter you use brings the joey 5 m closer. Reach <b>20 letters in total</b> and the joey is home in Mum's pouch.</p>
+    <p>You get <b>3 hops</b>, one word each. Every letter you use brings the joey 10 m closer. Reach <b>20 letters in total</b> and the joey is home in Mum's pouch.</p>
     <p class="small">Got a mates link? Finish today's joey to see your group's leaderboard. New letters at midnight, Sydney time. Plurals and other real word forms count. Tap the speaker to change sound. Everyday-word list: FrequencyWords by Hermit Dave (CC BY-SA 4.0), from OpenSubtitles.</p>
-    <div class="row"><button class="go" data-close style="padding:10px 22px">LET'S HOP</button></div>
+    <div class="row"><button class="go" data-close style="padding:10px 22px">Let's hop</button></div>
   </div>
 </div>
 
@@ -193,7 +206,7 @@ h1{font-size:36px;letter-spacing:2px}.tile{font-size:52px}input{font-size:28px}b
 /* ================= data ================= */
 const TRIPLES = ["bdl", "anh", "slh", "ocr", "rul", "aty", "lrd", "bod", "plc", "eld", "nbr", "bke", "fli", "epr", "dls", "owt", "pra", "mle", "rpd", "oyt", "hyr", "nhr", "etp", "pet", "kin", "tck", "nwd", "amb", "bag", "fty", "ath", "usc", "chu", "yic", "pru", "cah", "raw", "epd", "mye", "pch", "grs", "fnd", "alp", "hel", "hna", "lba", "afl", "hag", "sre", "sow", "ord", "odl", "rwa", "pda", "nry", "pmn", "odn", "nly", "apt", "uhd", "diy", "unw", "wih", "peh", "ecl", "thd", "pis", "nty", "nfu", "cey", "sho", "hde", "afr", "wte", "hem", "way", "mhe", "obl", "unm", "tho", "rlk", "arc", "bsr", "fld", "yme", "fad", "pat", "emy", "wir", "kle", "gac", "ilk", "awr", "hru", "beg", "fes", "cab", "ift", "kng", "bte", "psr", "pag", "hml", "rly", "whi", "tac", "pof", "run", "oty", "orf", "anc", "dog", "abr", "tik", "piy", "plo", "gro", "gsi", "nhd", "kne", "bru", "yni", "agr", "utm", "rfe", "bme", "cpe", "bcr", "blo", "cks", "phi", "bly", "hne", "fot", "bam", "hny", "mte", "ick", "rek", "gad", "hrs", "ncu", "ugt", "ndy", "png", "prh", "ges", "ley", "hlo", "erf", "mul", "noy", "som", "hyi", "msy", "btn", "fla", "rfo", "wad", "amn", "mbl", "ldi", "yer", "eck", "cth", "acm", "aht", "gls", "ewd", "ipd", "wra", "iht", "vec", "fic", "bin", "dey", "snc", "rhe", "hlt", "plu", "usr", "hom", "odt", "mph", "rob", "prm", "sco", "bse", "sla", "vul", "ufd", "dcr", "yal", "lpa", "pmt", "get", "grh", "hil", "anp", "rmd", "bec", "ebd", "fis", "tow", "lah", "stp", "hra", "lso", "ctm", "lta", "bln", "owr", "cdn", "vse", "cyo", "odr", "pna", "adt", "pct", "ash", "hld", "rpo", "rno", "gtn", "hls", "dpi", "dor", "ark", "pon", "phr", "smi", "fur", "umy", "idc", "edy", "pht", "rft", "dln", "bda", "ibr", "pga", "tpn", "bra", "gla", "bce", "niv", "buy", "rcs", "cke", "amp", "crk", "nsp", "fal", "pyr", "gni", "hge", "amc", "wrl", "yod", "orb", "vry", "wke", "fey", "lir", "his", "ptn", "hur", "lim", "roy", "otm", "pma", "bis", "ger", "yos", "frn", "sdy", "pty", "hak", "tpe", "dct", "pah", "tap", "hya", "pum", "psc", "sik", "lri", "slg", "bhe", "rid", "hrm", "rif", "mpa", "rum", "cap", "cny", "bni", "grn", "ohl", "emd", "fro", "tay", "ptc", "rch", "lpe", "rph", "fen", "kig", "ard", "bud", "ecr", "ayn", "ngr", "bck", "pco", "roh", "crp", "ory", "dma", "mke", "lvi", "sfi", "uwd", "wha", "cht", "ugr", "had", "nar", "agh", "wrt", "mbo", "try", "prf", "bat", "whr", "sef", "saf", "har", "rth", "fse", "gom", "omy", "etm", "hro", "spt", "dur", "hir", "fut", "cag", "lam", "log", "orm", "hme", "hnc", "trf", "vrd", "rog", "fil", "myi", "wis", "acn", "ily", "ahn", "lor", "mbi", "sln", "cad", "gar", "phn", "sdl", "fce", "ach", "asn", "ymi", "okn", "sap", "rct", "olm", "ehr", "arg", "gny", "any", "ahr", "lif", "pho", "npt", "bih", "puy", "twe", "bur", "sbo", "arb", "ruc", "bir", "pam", "rha", "nlo", "vey", "mpi", "smc", "nah", "oys", "pcy", "wht", "ker", "swi", "cbl", "mlo", "bos", "ows", "rbe", "ket", "lak", "gnt", "idy", "ihy", "bla", "htc", "pal", "avn", "rbn", "bes", "oby", "pts", "bca", "bco", "cpi", "mla", "kly", "rac", "iry", "ods", "lgt", "fus", "swr", "pye", "bno", "asy", "wil", "miy", "elk", "yel", "nfi", "teh", "sfu", "lbo", "cly", "ltu", "pyn", "cuy", "ahy", "pan", "bdi", "src", "eyl", "fln", "hry", "oth", "nrh", "own", "psi", "pls", "eby", "hyt", "ncl", "gns", "awd", "nho", "dty", "shm", "yci", "tmy", "urf", "ips", "dnr", "nwr", "unf", "lry", "sip", "pce", "avl", "pol", "coy", "npe", "agm", "sci", "pci", "rsh", "btl", "fig", "nbo", "dim", "pcn", "cop", "pli", "lke", "fom", "rut", "dtr", "usk", "trb", "ngt", "brk", "nmd", "erv", "wey", "mcr", "rde", "osd", "ups", "hmt", "rpe", "bnt", "olk", "ldo", "npr", "lrt", "chy", "sog", "bel", "rke", "gti", "sca", "edt", "ifm", "swo", "rnh", "spc", "opl", "stf", "rgt", "dir", "cky", "cka", "cnu", "ehd", "niy", "hec", "pik", "bge", "div", "owd", "lnd", "gah", "nsm", "noc", "sac", "htl", "erh", "apl", "fet", "rvl", "rud", "sir", "mpo", "upd", "bet", "ops", "npo", "hte", "ban", "lsi", "rhi", "uch", "pic", "fct", "sem", "ipy", "cye", "pes", "ubd", "pla", "yte", "ism", "ayt", "stc", "hnt", "rbs", "dip", "tfu", "hyl", "dom", "ehy", "ufr", "hiy", "isp", "uth", "sbr", "cam", "gln", "dlo", "bta", "pta", "brg", "rda", "bah", "ayr", "hpe", "zer", "pec", "phl", "lmy", "low", "sdo", "sba", "gli", "gly", "bsi", "sah", "rep", "bed", "hol", "pak", "suc", "slc", "blg", "ram", "hrd", "bna", "smy", "udy", "mbr", "dny", "ulk", "tba", "blt", "rim", "rpa", "lte", "ihr", "brm", "lwr", "wre", "hot", "pya", "hrn", "ncr", "rgl", "vig", "nip", "boh", "flr", "efr", "nft", "msh", "ckt", "gru", "pih", "wet", "efl", "god", "sey", "sob", "che", "kis", "gnr", "arp", "ebl", "vay", "moy", "swn", "rwd", "obs", "hto", "psy", "git", "rcd", "syl", "yse", "atm", "asc", "icr", "oyn", "eft", "gir", "ubs", "bol", "rip", "soy", "ipl", "opy", "ctu", "gde", "ayl", "hpi", "oft", "hyo", "nif", "agd", "gon", "scy", "lck", "rze", "ciy", "tum", "pnc", "ndm", "vtr", "wly", "ogt", "ray", "pld", "scu", "bil", "blu", "cif", "gno", "tyl", "riy", "ocd", "pln", "cpt", "pbe", "tnr", "rof", "sru", "otp", "arf", "nkd", "ary", "cba", "dve", "crm", "egy", "obn", "ufl", "tog", "edr", "ify", "ndo", "psn", "ork", "nla", "sak", "fti", "hre", "ype", "mln", "cod", "pno", "ifl", "wok", "tsm", "prg", "dam", "slm", "mor", "srh", "uhy", "ury", "lki", "prk", "rak", "cki", "umb", "hun", "ltc", "pos", "rab", "hey", "ucl", "ehs", "wom", "tve", "sly", "erk", "sgy", "hni", "pyt", "hnl", "yla", "cup", "vic", "pod", "nor", "rus", "wiy", "mre", "mak", "dci", "gry", "usp", "anr", "ryi", "dnt", "mly", "hta", "civ", "dsm", "hed", "rhd", "lpr", "ofr", "pnu", "hpa", "pdo", "sfl", "hmn", "sif", "itr", "cmp", "cys", "ply", "slk", "del", "ngd", "bnd", "crh", "pti", "ibt", "rco", "yat", "hok", "has", "frm", "sbi", "ebr", "oyl", "sro", "amr", "unb", "suy", "rdo", "cnd", "mpl", "now", "lud", "wer", "gnd", "yst", "ilm", "blk", "wrd", "pmi", "lhi", "ngy", "bay", "clm", "lar", "pid", "ysi", "rwo", "scn", "unk", "ths", "brl", "ebn", "mop", "esy", "mtr", "fan", "spe", "rld", "lcy", "bdr", "hsi", "imp", "cud", "buc", "nwa", "lsm", "rck", "chm", "gty", "seh", "pit", "lhe", "coh", "lch", "tpl", "mlr", "for", "nsc", "phy", "rca", "ivr", "bre", "bsl", "lpo", "hus", "lve", "ulm", "nsy", "rkl", "dow", "grl", "hns", "frg", "orw", "doc", "sbt", "ubn", "srm", "sbn", "lbr", "dlr", "gim", "hrt", "twa", "ptr", "hke", "rev", "wed", "pim", "rug", "spr", "lya", "gri", "lbi", "lop", "ucy", "hor", "kel", "dcn", "erw", "hri", "nuc", "ucd", "egt", "big", "lmr", "sty", "igt", "yon", "duc", "aph", "bch", "ced", "lnr", "lum", "pud", "tpo", "fod", "car", "agl", "cru", "gna", "rmy", "ahd", "ipr", "srk", "rgo", "loh", "rpy", "lad", "wry", "vte", "mrl", "bsn", "nfe", "ubt", "sek", "yre", "smn", "slr", "pst", "rlo", "pso", "sar", "hut", "ery", "prs", "ept", "rgh", "arn", "epy", "cla", "olr", "gid", "shd", "pny", "epn", "gta", "bci", "pth", "oly", "rfl", "bus", "lpi", "urh", "srp", "nfd", "par", "pdi", "rgi", "tip", "prv", "ham", "win", "dcl", "umn", "rye", "sup", "mab", "doy", "gas", "bnr", "oph", "hno", "rpi", "rbd", "hon", "bns", "ruh", "amy", "wli", "cak", "nye", "akl", "poh", "fay", "fne", "brs", "wst", "abd", "lab", "bim", "dce", "kte", "nmr", "twr", "pdr", "onh", "unp", "cme", "eny", "hst", "nog", "lwe", "ltr", "smt", "rho", "dpe", "sno", "bor", "wel", "boy", "ptl", "tme", "clo", "rmc", "ptd", "ult", "flo", "gtl", "yti", "icm", "sbd", "atd", "pke", "yli", "asd", "ehn", "gma", "ckl", "swd", "rtm", "fed", "dep", "wah", "yoc", "nam", "adm", "csr", "spn", "gto", "cpr", "lye", "grm", "bmn", "rih", "edc", "lur", "chn", "hrl", "rty", "thi", "giy", "suf", "epc", "riz", "mga", "ank", "sep", "dly", "rnu", "ack", "sam", "ecd", "bic", "chd", "mac", "hln", "cyi", "avr", "msc", "clu", "usm", "scm", "agn", "rew", "gos", "ich", "ikr", "dic", "bli", "day", "gel", "gre", "pdl", "tiy", "pnd", "dso", "cha", "war", "ruy", "enh", "bcl", "mar", "icy", "npd", "fac", "bul", "ped", "adl", "mso", "sny", "ski", "nke", "htr", "dac", "aks", "hck", "ahs", "but", "dwe", "qul", "ubr", "irh", "wtr", "trp", "ved", "bit", "opd", "rbt", "yra", "rcn", "lrn", "key", "beh", "ogl", "abs", "asm", "thy", "wrk", "ckd", "mil", "mbe", "lse", "smo", "uty", "fme", "fre", "pom", "rsc", "bsm", "fte", "yit", "pgn", "ocy", "top", "cde", "slp", "asp", "cbr", "ihn", "lde", "mpn", "rtu", "yen", "cps", "ecp", "fel", "hoc", "say", "pir", "ohy", "dum", "mrc", "wor", "pen", "ofl", "exn", "sme", "wde", "obr", "ely", "rvi", "hmo", "iny", "rhl", "poc", "gum", "bng", "pad", "wod", "cld", "brc", "dec", "swe", "pnt", "nak", "dmt", "sve", "hog", "ady", "fra", "arh", "wes", "tny", "hik", "tye", "def", "sma", "shn", "rsu", "btr", "imc", "och", "hye", "rah", "pcr", "aly", "apn", "moc", "tor", "neh", "pdn", "spg", "phs", "hrc", "ams", "shu", "cyt", "yol", "lsn", "siv", "shy", "ehl", "atg", "imr", "ilr", "cya", "tep", "nlk", "nfo", "nfr", "ugh", "mpr", "mge", "pas", "igr", "bot", "bak", "pro", "alg", "msl", "tok", "rok", "ntm", "mpy", "bri", "hti", "rik", "rsp", "bal", "spd", "don", "hdo", "soh", "tcy", "bti", "erb", "skr", "yot", "tcl", "hsm", "raf", "tly", "bey", "ask", "hay", "dem", "pha", "spo", "hnd", "icl", "trh", "dah", "ipn", "ncd", "dot", "act", "otd", "gld", "ahm", "fsi", "sel", "rkn", "lgy", "acr", "fas", "edm", "elh", "bon", "ypi", "gmi", "qut", "flt", "usy", "qun", "uhr", "shi", "inf", "ody", "tuy", "dnc", "rbl", "tml", "uht", "noh", "fit", "hop", "het", "rmo", "lih", "heg", "loy", "chi", "lag", "lpt", "upr", "tak", "ech", "pok", "lay", "hin", "edl", "frt", "far", "tpr", "opn", "ikn", "cdi", "rht", "nap", "dun", "ubc", "hty", "fri", "osr", "obt", "agt", "uml", "rdl", "gte", "wng", "thc", "alb", "bso", "prn", "uny", "dla", "uph", "thu", "mih", "ecy", "rny", "red", "pcl", "pni", "glo", "sce", "chs", "tah", "mol", "gan", "spy", "pyi", "hip", "urm", "omd", "lme", "ony", "cir", "reb", "cda", "spa", "vle", "mps", "syn", "alc", "hdr", "bma", "acl", "lcr", "nop", "mah", "ety", "gol", "dmn", "aky", "plm", "pnr", "frc", "sop", "tif", "ylo", "frl", "abn", "sic", "epl", "fsh", "tiv", "row", "odm", "rub", "drc", "isy", "sch", "oht", "plr", "gin", "var", "bem", "sew", "wag", "osy", "uhn", "bty", "ryl", "ben", "nok", "nhi", "rdt", "rwn", "yto", "olh", "hep", "tey", "agy", "prd", "fly", "omp", "seb", "sml", "cok", "ckn", "bct", "atc", "ogs", "bog", "esp", "nch", "toy", "dro", "umt", "chr", "fec", "pgi", "ful", "lng", "psa", "lga", "urk", "hod", "fin", "emr", "tso", "omr", "kes", "flg", "mny", "osp", "deh", "udl", "atp", "tde", "cse", "icd", "lth", "nur", "fni", "fos", "bld", "brd", "spi", "uls", "arm", "wle", "ogy", "flu", "bst", "gem", "amd", "twi", "dca", "nfa", "ctd", "hdi", "igy", "leh", "mry", "ugd", "wne", "ftn", "ugl", "pel", "lgr", "pey", "siy", "yis", "idm", "cpl", "nuy", "ckr", "rop", "trk", "yne", "rfi", "cub", "han", "tbo", "csm", "hul", "mpt", "hat", "rcl", "emp", "pry", "bsa", "acs", "trm", "hac", "vor", "tke", "swa", "okr", "mey", "amt", "fde", "opt", "abc", "vla", "anm", "npi", "acd", "pbl", "dat", "rps", "alr", "dke", "qur", "sry", "rba", "cdr", "bsh", "lrm", "upt", "ldy", "tgy", "cpo", "hts", "crd", "opc", "aft", "her", "smr", "gmn", "fih", "gut", "psd", "mha", "ucr", "orh", "vln", "imy", "tur", "pot", "buh", "vce", "bry", "pde", "saw", "urp", "mce", "glt", "viy", "sck", "sfe", "wri", "dpt", "pck", "cty", "lod", "bum", "yro", "rdc", "uby", "chl", "pab", "lyi", "wsh", "unh", "tro", "npl", "spu", "upy", "akn", "dto", "pac", "adc", "nbi", "rpl", "fnt", "ndc", "wrn", "htn", "dli", "elr", "rhs", "roc", "odc", "pnl", "nfl", "bun", "ums", "gra", "ney", "bom", "hsa", "dut", "prt", "cob", "psm", "soc", "typ", "may", "boc", "crb", "bls", "gor", "yom", "obd", "osc", "ewr", "sec", "umr", "tyi", "osm", "sya", "mro", "hlr", "slu", "cry", "nru", "tch", "puc", "leg", "fir", "pca", "acy", "goy", "lro", "cay", "rki", "pem", "trd", "mog", "pyl", "dme", "bdn", "gey", "gat", "lik", "uck", "ple", "adr", "dos", "gtr", "sok", "mot", "hli", "lok", "ock", "nlr", "rva", "sct", "ngo", "tlk", "ays", "tfl", "pog", "cid", "hda", "bar", "phd", "pcs", "phc", "aby", "eph", "fst", "tmr", "alk", "hos", "wrs", "erp", "tir", "esc", "ebt", "pto", "pur", "pme", "nac", "hly", "yle", "gst", "lip", "dsr", "moh", "isc", "aml", "wid", "itm", "mth", "rga", "drm", "hes", "num", "kit", "ftl", "lrs", "brh", "glr", "fto", "blc", "vly", "hng", "rod", "was", "kli", "ldn", "nay", "ohd", "mty", "yin", "sgn", "gnl", "cbe", "fer", "nht", "grd", "fiy", "fta", "emb", "thr", "rpt", "pig", "blm", "ipt", "aln", "vid", "yid", "csh", "whl", "sor", "urb", "whe", "rpn", "bne", "biy", "cho", "cdl", "wth", "psl", "hap", "egl", "ptu", "akr", "blr", "ltd", "nbd", "brt", "ged", "abt", "mtc", "awn", "apr", "wen", "upl", "fol", "yna", "thn", "bto", "pte", "ohr", "tpi", "shp", "apd", "lbe", "egr", "eth", "nwe", "nep", "bde", "ogr", "ugy", "wit", "ypo", "poy", "igd", "lny", "rla", "hen", "rsy", "lsa", "pul", "hmi", "lty", "cim", "ken", "mba", "bro", "por", "scr", "frd", "bok", "rbi", "bad", "drl", "ink", "mpe", "hic", "bow", "nba", "pyo", "syi", "hse", "nki", "rve", "rfu", "esh", "rbo", "plg", "prl", "tam", "hid", "rcu", "upn", "dar", "scd", "ptm", "pil", "psh", "yma", "tlr", "cbi", "prc", "dry", "wal", "owl", "yar", "got", "fge", "squ", "fry", "dmi", "pge", "ncy", "mec", "hpo", "put", "shg", "hoy", "grt", "cih", "ifr", "hce", "pse", "lgi", "spl", "sum", "ivl", "ber", "stm", "sim", "rnk", "pay", "lac", "rav", "wan", "lra", "rgy", "rdy", "ocl", "alh", "riv", "rwe", "snk", "dlt", "rse", "yri", "won", "exc", "ldr", "pne", "wse", "hla", "pun", "thm", "pri", "cbo", "mhi", "nsr", "ulr", "hnr", "cem", "lda", "stk", "lsh", "slo", "tpa", "unv", "fng", "dru", "eps", "hit", "nik", "apc", "bid", "bth", "plt", "nck", "rci", "wat", "hum", "npa", "ked", "esm", "irc", "yan", "fun", "cyl", "luy", "orp", "pgy", "phe", "fid", "rib", "mcl", "wak", "pin", "rhn", "rhy", "dco", "fls", "sye", "eht", "shr", "mod", "bac", "lap", "opr", "bas", "fle", "ske", "sgr", "liy", "umd", "tim", "fog", "tcr", "skn", "hig", "aps", "cml", "gam", "rby", "mld", "dre", "wig", "lsr", "ftr", "wnd", "tru", "cpn", "nem", "ump", "cmr", "reh", "rdm", "bnl", "nmo", "cow", "brn", "ref", "cpa", "uly", "sph", "rcy", "him", "scp", "lre", "kar", "peg", "ihd", "pve", "rbu", "tsn", "ohn", "fon", "ogh", "wot", "hma", "rem", "gme", "skl", "frs", "scl", "osh", "ity", "rey", "pus", "gur", "dol", "toh", "kan", "ahl", "ght", "apy", "gic", "alm", "clr", "rsm"];
 const EPOCH = Date.UTC(2026, 11, 1); // puzzle No. 1 = 1 Dec 2026
-const HOPS = 3, GOAL = 20, M_PER = 5;
+const HOPS = 3, GOAL = 20, M_PER = 10;
 
 const store = {
   get(k, d){ try{ let v = localStorage.getItem(k); if (v == null) v = localStorage.getItem(k.replace('kg-','wp-')); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -246,15 +259,27 @@ function markup(w){
 }
 
 /* ================= state ================= */
-/* ================= mates leaderboard ================= */
-try{ const qg = new URLSearchParams(location.search).get('g'); if (qg && /^[a-z0-9-]{2,20}$/i.test(qg)) store.set('kg-group', qg.toLowerCase()); }catch(e){}
-const GROUP = store.get('kg-group', null);
+/* ================= leaderboards (friends' groups) ================= */
+const SITE = 'https://kangle.jamiechambers.online';
+let GROUPS = store.get('kg-groups', null);
+if (!Array.isArray(GROUPS)){ const old = store.get('kg-group', null); GROUPS = old ? [old] : []; store.set('kg-groups', GROUPS); }
+let ACTIVE = store.get('kg-active', GROUPS[0] || null);
+try{
+  const qg = (new URLSearchParams(location.search).get('g') || '').toLowerCase();
+  if (/^[a-z0-9-]{2,24}$/.test(qg)){ if (!GROUPS.includes(qg)) GROUPS.push(qg); ACTIVE = qg; store.set('kg-groups', GROUPS); }
+}catch(e){}
+if (ACTIVE && !GROUPS.includes(ACTIVE)) ACTIVE = GROUPS[0] || null;
+store.set('kg-active', ACTIVE);
+const GNAMES = store.get('kg-gnames', {});
+const gLabel = g => GNAMES[g] || (g === 'mates' ? 'Mates' : g);
+const inviteLink = g => `${SITE}/?g=${g}`;
 let TOKEN = store.get('kg-token', null);
 if (!TOKEN || !/^[a-f0-9]{32,64}$/.test(TOKEN)){
   const a = new Uint8Array(24); crypto.getRandomValues(a);
   TOKEN = [...a].map(x => x.toString(16).padStart(2,'0')).join(''); store.set('kg-token', TOKEN);
 }
-let NAME = store.get('kg-name', null);
+const NAMES = store.get('kg-names', {});
+const lastName = () => store.get('kg-name', null);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let state = store.get('kg-state', null);
@@ -374,7 +399,7 @@ function shareText(){
   let sq = '', c = 0;
   state.guesses.forEach((g, h) => { for (let i = 0; i < g.length && c < GOAL; i++, c++) sq += HOP_SQ[h]; });
   sq += '⬛'.repeat(GOAL - c);
-  return `Kangle #${PUZZLE_NO} ${LETTERS.toUpperCase().split('').join(' ')}\n${sq}\nCan you do it in less hops?\nhttps://kangle.jamiechambers.online${GROUP ? '/?g=' + GROUP : ''}`;
+  return `Kangle #${PUZZLE_NO} ${LETTERS.toUpperCase().split('').join(' ')}\n${sq}\nCan you do it in less hops?\n${ACTIVE ? inviteLink(ACTIVE) : SITE}`;
 }
 function countdown(){
   const p = sydneyParts(); const s = 86400 - (p.h*3600 + p.mi*60 + p.s);
@@ -391,9 +416,9 @@ function openResults(){
     html += `<p class="center" style="margin-bottom:2px">Mum's everyday words (${MUM.count.toLocaleString('en-AU')} fit today):</p><ul class="mum-words">${MUM.top.map(w=>`<li>${markup(w)} ${w.length}</li>`).join('')}</ul>`;
     html += `<p class="center small">Best three hops: ${MUM.best3.join(' + ')} = ${b}</p>`;
   }
-  if (state.done && GROUP) html += `<div class="board" id="board"><h3>${esc(GROUP)} leaderboard</h3><p class="note">Loading…</p></div>`;
+  if (state.done) html += `<div class="board" id="board"></div>`;
   html += `<div class="stats"><div>${st.played}<span>played</span></div><div>${st.found}<span>found Mum</span></div><div>${st.streak}<span>streak</span></div><div>${st.maxStreak||0}<span>best streak</span></div></div>`;
-  if (state.done) html += `<div class="row"><button class="go" id="shareBtn" style="padding:10px 22px">COPY RESULT</button></div><textarea id="shareBox" readonly rows="3" hidden></textarea><div class="next">Next joey in ${countdown()}</div>`;
+  if (state.done) html += `<div class="row"><button class="go" id="shareBtn" style="padding:10px 22px">Copy result</button></div><textarea id="shareBox" readonly rows="3" hidden></textarea><div class="next">Next joey in ${countdown()}</div>`;
   $('resBody').innerHTML = html;
   const sb = $('shareBtn');
   if (sb) sb.onclick = ()=>{
@@ -406,7 +431,7 @@ function openResults(){
     }catch(e){ fallback(); }
   };
   $('results').classList.add('open'); sfx.click();
-  if (state.done && GROUP) loadBoard();
+  if (state.done) loadBoard();
 }
 async function boardCall(path, opts){
   const r = await fetch(path, opts); let j = null;
@@ -414,41 +439,88 @@ async function boardCall(path, opts){
   if (!j) throw new Error('offline');
   return j;
 }
+function postedTo(g){
+  if (state.posted === true) state.posted = {[GROUPS[0]]: true};
+  return !!(state.posted && state.posted[g]);
+}
+function boardTabs(){
+  if (GROUPS.length < 2) return '';
+  return `<div class="tabs">${GROUPS.map(g => `<button type="button" data-g="${esc(g)}" class="${g === ACTIVE ? 'on' : ''}">${esc(gLabel(g))}</button>`).join('')}</div>`;
+}
+function boardFoot(){
+  return `<div class="foot">${ACTIVE ? `<button type="button" class="link" id="copyInvite">Copy invite link</button>` : ''}<button type="button" class="link" id="newBoard">Start a new leaderboard</button></div>
+    <form class="join" id="newForm" hidden><input id="newName" maxlength="16" placeholder="Name it" aria-label="Leaderboard name"><button class="go" type="submit">Create</button></form>`;
+}
+function wireBoard(errMsg){
+  const el = $('board');
+  el.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { ACTIVE = b.dataset.g; store.set('kg-active', ACTIVE); sfx.click(); loadBoard(); });
+  const ci = $('copyInvite');
+  if (ci) ci.onclick = () => copyText(inviteLink(ACTIVE), 'Invite link copied');
+  const nb = $('newBoard'), nf = $('newForm');
+  nb.onclick = () => { nf.hidden = false; nb.hidden = true; $('newName').focus(); sfx.click(); };
+  nf.onsubmit = async e => {
+    e.preventDefault(); const n = $('newName').value.trim(); if (!n) return;
+    try{
+      const j = await boardCall('/api/group', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({name: n, token: TOKEN})});
+      if (!j.ok){ toast(j.error || 'Could not make that one.'); return; }
+      GNAMES[j.group] = j.name; store.set('kg-gnames', GNAMES);
+      if (!GROUPS.includes(j.group)) GROUPS.push(j.group);
+      ACTIVE = j.group; store.set('kg-groups', GROUPS); store.set('kg-active', ACTIVE);
+      sfx.found(); await loadBoard();
+      copyText(inviteLink(ACTIVE), 'Invite link copied. Send it to your crew.');
+    }catch(err){ toast('Leaderboards are offline right now.'); }
+  };
+  const f = $('joinForm');
+  if (f) f.onsubmit = e => {
+    e.preventDefault(); const n = $('joinName').value.trim(); if (!n) return;
+    NAMES[ACTIVE] = n; store.set('kg-names', NAMES); store.set('kg-name', n); sfx.click();
+    el.querySelector('.note').textContent = 'Joining…'; loadBoard();
+  };
+}
 async function loadBoard(errMsg){
   const el = $('board'); if (!el) return;
+  if (!ACTIVE){ el.innerHTML = boardFoot(); wireBoard(); return; }
+  const g = ACTIVE;
+  if (!el.innerHTML) el.innerHTML = `<h3>${esc(gLabel(g))}</h3><p class="note">Loading…</p>`;
   try{
     let j;
-    if (NAME && !state.posted){
+    const name = NAMES[g] || (errMsg ? null : lastName());
+    if (name && !postedTo(g)){
       j = await boardCall('/api/score', {method:'POST', headers:{'content-type':'application/json'},
-        body: JSON.stringify({g: GROUP, name: NAME, token: TOKEN, puzzle: PUZZLE_NO, words: state.guesses})});
-      if (j.ok){ state.posted = true; store.set('kg-state', state); }
-      else if (j.error){ NAME = null; store.set('kg-name', null); return loadBoard(j.error); }
+        body: JSON.stringify({g, name, token: TOKEN, puzzle: PUZZLE_NO, words: state.guesses})});
+      if (j.ok){ state.posted = Object.assign({}, state.posted, {[g]: true}); NAMES[g] = name; store.set('kg-names', NAMES); store.set('kg-state', state); }
+      else if (j.error && j.error !== 'unknown group'){ delete NAMES[g]; store.set('kg-names', NAMES); return loadBoard(j.error); }
     } else {
-      j = await boardCall(`/api/board?g=${encodeURIComponent(GROUP)}&p=${PUZZLE_NO}`, {headers:{'x-kangle-token': TOKEN}});
+      j = await boardCall(`/api/board?g=${encodeURIComponent(g)}&p=${PUZZLE_NO}`, {headers:{'x-kangle-token': TOKEN}});
     }
-    if (!j.ok){ el.innerHTML = `<h3>${esc(GROUP)} leaderboard</h3><p class="note">${esc(j.error || 'Leaderboard unavailable.')}</p>`; return; }
+    if (g !== ACTIVE) return;
+    if (!j.ok){ el.innerHTML = boardTabs() + `<h3>${esc(gLabel(g))}</h3><p class="note">${esc(j.error === 'unknown group' ? "That leaderboard doesn't exist." : (j.error || 'Leaderboard unavailable.'))}</p>` + boardFoot(); wireBoard(); return; }
+    if (j.name && GNAMES[g] !== j.name){ GNAMES[g] = j.name; store.set('kg-gnames', GNAMES); }
     renderBoard(j, errMsg);
   }catch(e){
-    el.innerHTML = `<h3>${esc(GROUP)} leaderboard</h3><p class="note">Leaderboard is offline right now.</p>`;
+    el.innerHTML = boardTabs() + `<h3>${esc(gLabel(g))}</h3><p class="note">Leaderboard is offline right now.</p>` + boardFoot(); wireBoard();
   }
 }
 function renderBoard(j, errMsg){
   const el = $('board'); if (!el) return;
-  let h = `<h3>${esc(GROUP)} leaderboard</h3>`;
+  let h = boardTabs() + `<h3>${esc(gLabel(ACTIVE))}</h3>`;
   if (j.rows.length){
     h += '<ol>' + j.rows.map((r, i) => `<li class="${r.me ? 'me' : ''}"><span>${i+1}.</span><span class="nm">${esc(r.name)}${r.found ? ' 🦘' : ''}</span><span class="sc">${r.found ? r.hops + (r.hops === 1 ? ' hop' : ' hops') : 'short'} · ${r.letters}</span>${r.words ? `<span class="ws">${r.words.map(w => esc(w)).join(' + ')}</span>` : ''}</li>`).join('') + '</ol>';
   } else h += `<p class="note">No one's on today's board yet.</p>`;
   if (!j.played){
-    h += `<p class="note${errMsg ? ' err' : ''}">${esc(errMsg || 'Add your name to join the board.')}</p>
-      <form class="join" id="joinForm"><input id="joinName" maxlength="16" placeholder="nickname" autocomplete="nickname" aria-label="Nickname"><button class="go" type="submit">JOIN</button></form>`;
-  } else if (!j.rows.some(r => r.words)) h += '';
-  el.innerHTML = h;
-  const f = $('joinForm');
-  if (f) f.onsubmit = e => {
-    e.preventDefault(); const n = $('joinName').value.trim(); if (!n) return;
-    NAME = n; store.set('kg-name', n); state.posted = false; sfx.click();
-    el.querySelector('.note').textContent = 'Joining…'; loadBoard();
-  };
+    h += `<p class="note${errMsg ? ' err' : ''}">${esc(errMsg || 'Pick a nickname to join.')}</p>
+      <form class="join" id="joinForm"><input id="joinName" maxlength="16" placeholder="Nickname" autocomplete="nickname" aria-label="Nickname" value="${esc(errMsg ? '' : (lastName() || ''))}"><button class="go" type="submit">Join</button></form>`;
+  }
+  el.innerHTML = h + boardFoot();
+  wireBoard(errMsg);
+}
+function copyText(t, ok){
+  const box = $('shareBox');
+  const fallback = () => { if (!box) return; box.value = t; box.hidden = false; box.focus(); box.select(); toast('Select and copy the text below'); };
+  try{
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(()=> toast(ok), fallback);
+    else fallback();
+  }catch(e){ fallback(); }
 }
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 2200); }
 document.querySelectorAll('.modal').forEach(m=>{
@@ -826,18 +898,37 @@ const scene = (function(){
   return {hopTo, layout, sparkle};
 })();
 
+const PHONE = matchMedia('(pointer:coarse)').matches;
+function isPortrait(){ return innerWidth < 760 && (screen.height || 0) > (screen.width || 0) && PHONE; }
 function resize(){
-  const vw = innerWidth || document.documentElement.clientWidth, vh = innerHeight || document.documentElement.clientHeight;
+  const vv = window.visualViewport;
+  const vw = innerWidth || document.documentElement.clientWidth;
+  const vh = Math.round(vv ? vv.height : (innerHeight || document.documentElement.clientHeight));
   if (vw < 20 || vh < 20){ setTimeout(resize, 250); return; }
-  PX = Math.max(2, Math.min(6, Math.round(Math.min(vw, vh)/190)));
-  W = Math.ceil(vw/PX); H = Math.ceil(vh/PX);
-  const tall = vh > vw*1.3;
+  const rs = document.documentElement.style;
+  rs.setProperty('--vvh', vh + 'px'); rs.setProperty('--vvt', Math.round(vv ? vv.offsetTop : 0) + 'px');
+  const portrait = isPortrait();
+  document.body.classList.toggle('portrait', portrait);
+  let sh = vh;
+  if (portrait){
+    const ui = document.querySelector('.ui'), g = $('game');
+    sh = Math.max(90, Math.min(vh, Math.round(g.getBoundingClientRect().top - ui.getBoundingClientRect().top + 16)));
+  }
+  PX = Math.max(2, Math.min(6, Math.round(Math.min(vw, sh)/190)));
+  W = Math.ceil(vw/PX); H = Math.ceil(sh/PX);
+  const tall = sh > vw*1.3;
   HZ = Math.round(H*(tall ? .74 : .64)); GY = Math.round(H*(tall ? .92 : .875));
+  if (cvs.width === W && cvs.height === H && SPR.mum) return;
   cvs.width = W; cvs.height = H; cvs.style.width = W*PX + 'px'; cvs.style.height = H*PX + 'px';
   SPR = {mum: makeRoo(), mumT: makeRoo({twitch: true}), joey: makeRoo({joey: true}), joeyAir: makeRoo({joey: true, pose: 'air'})};
   paintWorld(); scene.layout();
 }
-let rt; addEventListener('resize', ()=>{ clearTimeout(rt); rt = setTimeout(resize, 150); });
+function soon(){ clearTimeout(rt); rt = setTimeout(resize, 120); }
+if (window.visualViewport){ visualViewport.addEventListener('resize', soon); visualViewport.addEventListener('scroll', () => document.documentElement.style.setProperty('--vvt', Math.round(visualViewport.offsetTop) + 'px')); }
+if (window.ResizeObserver) new ResizeObserver(() => { if (document.body.classList.contains('portrait')) soon(); }).observe($('game'));
+input.addEventListener('focus', () => { if (isPortrait()){ document.body.classList.add('kb'); soon(); } });
+input.addEventListener('blur', () => { setTimeout(() => { if (document.activeElement !== input){ document.body.classList.remove('kb'); soon(); } }, 150); });
+var rt; addEventListener('resize', soon);
 
 /* ================= sound: soft chiptune, bush birds, juicy SFX ================= */
 const sfx = (function(){

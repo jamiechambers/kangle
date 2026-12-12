@@ -9,3 +9,6 @@ CREATE TABLE IF NOT EXISTS scores (
   hops INTEGER NOT NULL, letters INTEGER NOT NULL, words TEXT NOT NULL, ts INTEGER NOT NULL,
   PRIMARY KEY (grp, puzzle, name_key)
 );
+CREATE TABLE IF NOT EXISTS groups (
+  slug TEXT PRIMARY KEY, name TEXT NOT NULL, creator_hash TEXT NOT NULL, created INTEGER NOT NULL
+);

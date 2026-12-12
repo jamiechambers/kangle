@@ -3,7 +3,7 @@ import WORDS from './words.txt';
 import { TRIPLES } from './triples.js';
 
 const GOAL = 20, HOPS = 3;
-const GROUPS = new Set(['mates']);           // invite-only boards; add more here
+const BUILTIN = { mates: 'Mates' };          // built-in boards; others live in the groups table
 const EPOCH = Date.UTC(2026, 11, 1);          // puzzle No. 1 = 1 Dec 2026
 const BAD = /(fuck|shit|cunt|bitch|bastard|dick|cock|pussy|whore|slut|fag|nigg|retard|wank|twat|arse|asshole|prick|rape|nazi|penis|vagina|dildo|cum)/i;
 
@@ -52,6 +52,16 @@ function cleanName(n) {
   return n;
 }
 
+async function groupName(env, slug) {
+  if (!/^[a-z0-9-]{2,24}$/.test(slug)) return null;
+  if (BUILTIN[slug]) return BUILTIN[slug];
+  const row = await env.DB.prepare('SELECT name FROM groups WHERE slug = ?').bind(slug).first();
+  return row ? row.name : null;
+}
+function slugify(name) {
+  return name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 18) || 'crew';
+}
+
 async function board(env, grp, puzzle, myKey) {
   const { results } = await env.DB.prepare(
     'SELECT s.name_key, s.hops, s.letters, s.words, s.ts, n.name FROM scores s JOIN names n ON n.grp = s.grp AND n.name_key = s.name_key WHERE s.grp = ? AND s.puzzle = ?'
@@ -63,13 +73,13 @@ async function board(env, grp, puzzle, myKey) {
   }));
   rows.sort((a, b) => (b.found - a.found) || (a.found ? a.hops - b.hops : 0) || (b.letters - a.letters) || (a.ts - b.ts));
   rows.forEach(r => delete r.ts);
-  return { ok: true, puzzle, played, rows };
+  return { ok: true, puzzle, played, rows, group: grp, name: await groupName(env, grp) };
 }
 
 async function api(req, env, url) {
   const grp = String(url.searchParams.get('g') || '').toLowerCase();
   if (req.method === 'GET' && url.pathname === '/api/board') {
-    if (!GROUPS.has(grp)) return bad('unknown group', 404);
+    if (!(await groupName(env, grp))) return bad('unknown group', 404);
     const puzzle = parseInt(url.searchParams.get('p'), 10);
     if (!Number.isInteger(puzzle)) return bad('bad puzzle');
     const token = req.headers.get('x-kangle-token') || '';
@@ -84,7 +94,7 @@ async function api(req, env, url) {
   if (req.method === 'POST' && url.pathname === '/api/score') {
     let b; try { b = await req.json(); } catch { return bad('bad json'); }
     const g = String(b.g || '').toLowerCase();
-    if (!GROUPS.has(g)) return bad('unknown group', 404);
+    if (!(await groupName(env, g))) return bad('unknown group', 404);
     const name = cleanName(b.name);
     if (!name) return bad('Pick a name of 1 to 16 letters or numbers.');
     const token = String(b.token || '');
@@ -114,6 +124,25 @@ async function api(req, env, url) {
     await env.DB.prepare('INSERT OR IGNORE INTO scores (grp, puzzle, name_key, hops, letters, words, ts) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .bind(g, puzzle, nameKey, words.length, total, JSON.stringify(words), Date.now()).run();
     return json(await board(env, g, puzzle, nameKey));
+  }
+  if (req.method === 'POST' && url.pathname === '/api/group') {
+    let b; try { b = await req.json(); } catch { return bad('bad json'); }
+    const name = cleanName(b.name);
+    if (!name) return bad('Use 1 to 16 letters or numbers.');
+    const token = String(b.token || '');
+    if (!/^[a-f0-9]{32,64}$/.test(token)) return bad('bad token');
+    const th = await sha(token), now = Date.now();
+    const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM groups WHERE creator_hash = ? AND created > ?').bind(th, now - 864e5).first();
+    if (recent && recent.n >= 5) return bad('That is plenty of new boards for today.', 429);
+    let slug = slugify(name);
+    for (let i = 0; i < 6; i++) {
+      const taken = BUILTIN[slug] || await env.DB.prepare('SELECT 1 FROM groups WHERE slug = ?').bind(slug).first();
+      if (!taken) break;
+      slug = slugify(name).slice(0, 14) + '-' + Math.floor(100 + Math.random() * 900);
+    }
+    const r = await env.DB.prepare('INSERT OR IGNORE INTO groups (slug, name, creator_hash, created) VALUES (?, ?, ?, ?)').bind(slug, name, th, now).run();
+    if (!r.meta || !r.meta.changes) return bad('Try another name.', 409);
+    return json({ ok: true, group: slug, name });
   }
   return bad('not found', 404);
 }
