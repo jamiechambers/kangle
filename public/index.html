@@ -140,12 +140,20 @@ h1{font-size:36px;letter-spacing:2px}.tile{font-size:52px}input{font-size:28px}b
 @media (max-width:380px){.tile{width:50px;height:54px;font-size:44px}h1{font-size:31px}}
 body.portrait .ui{padding-top:calc(8px + env(safe-area-inset-top, 0px));padding-bottom:calc(10px + env(safe-area-inset-bottom, 0px))}
 body.portrait #game{margin-top:auto}
-body.kb #game header,body.kb #game .hops{display:none}
+body.portrait #game header,body.portrait #game .hops{overflow:hidden;transition:max-height .32s cubic-bezier(.2,.8,.2,1),opacity .22s ease,margin .32s cubic-bezier(.2,.8,.2,1),padding .32s cubic-bezier(.2,.8,.2,1)}
+body.portrait #game header{max-height:90px;padding:6px;margin:-6px}
+body.portrait #game .hops{max-height:240px;padding:4px;margin:2px -4px -4px}
+body.portrait .tiles{transition:margin .32s cubic-bezier(.2,.8,.2,1)}
+body.portrait .tile{transition:width .32s cubic-bezier(.2,.8,.2,1),height .32s cubic-bezier(.2,.8,.2,1),font-size .32s cubic-bezier(.2,.8,.2,1)}
+body.portrait .preview{transition:min-height .32s ease,margin .32s ease}
+body.kb #game header{max-height:0;opacity:0;padding-block:0;margin-block:0 -6px}
+body.kb #game .hops{max-height:0;opacity:0;padding-block:0;margin-block:0}
 body.kb .tiles{margin:6px 0 6px}body.kb .tile{width:46px;height:48px;font-size:40px}
 body.kb .preview{min-height:24px;margin-top:6px}
+#scene{will-change:transform}
 @media (min-width:860px) and (min-height:700px){.card{--z:1.3;zoom:1.3}.modal p{font-size:17px}.small{font-size:14px!important}}
 @media (min-width:1280px) and (min-height:860px){.card{--z:1.5;zoom:1.5}}
-@media (prefers-reduced-motion:reduce){.cell.ghost,.cell.ghost.ready,.cell.ghost.new{animation:none;opacity:.45}.tile,.tile.pop,.cell.on,.hop.new,.shake,.modal .card{animation:none}}
+@media (prefers-reduced-motion:reduce){body.portrait #game header,body.portrait #game .hops,body.portrait .tiles,body.portrait .tile,body.portrait .preview{transition:none}.cell.ghost,.cell.ghost.ready,.cell.ghost.new{animation:none;opacity:.45}.tile,.tile.pop,.cell.on,.hop.new,.shake,.modal .card{animation:none}}
 </style>
 </head>
 <body>
@@ -899,36 +907,69 @@ const scene = (function(){
 })();
 
 const PHONE = matchMedia('(pointer:coarse)').matches;
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function isPortrait(){ return innerWidth < 760 && (screen.height || 0) > (screen.width || 0) && PHONE; }
-function resize(){
-  const vv = window.visualViewport;
-  const vw = innerWidth || document.documentElement.clientWidth;
+let SH0 = 0, lastVW = 0, followRaf = 0;
+function setVV(){
+  const vv = window.visualViewport, rs = document.documentElement.style;
   const vh = Math.round(vv ? vv.height : (innerHeight || document.documentElement.clientHeight));
-  if (vw < 20 || vh < 20){ setTimeout(resize, 250); return; }
-  const rs = document.documentElement.style;
   rs.setProperty('--vvh', vh + 'px'); rs.setProperty('--vvt', Math.round(vv ? vv.offsetTop : 0) + 'px');
+  return vh;
+}
+// Keep the ground just above the panel by sliding the painted scene, instead of repainting it.
+function alignScene(){
+  if (!document.body.classList.contains('portrait') || !SH0){ cvs.style.transform = ''; return; }
+  const ui = document.querySelector('.ui'), top = $('game').getBoundingClientRect().top - ui.getBoundingClientRect().top + 16;
+  const dy = Math.min(0, Math.round(top - SH0));
+  cvs.style.transform = dy ? `translateY(${dy}px)` : '';
+}
+function follow(ms = 520){
+  cancelAnimationFrame(followRaf); const end = performance.now() + ms;
+  (function f(){ alignScene(); if (performance.now() < end) followRaf = requestAnimationFrame(f); })();
+}
+function resize(){
+  const vw = innerWidth || document.documentElement.clientWidth;
+  const vh = setVV();
+  if (vw < 20 || vh < 20){ setTimeout(resize, 250); return; }
   const portrait = isPortrait();
   document.body.classList.toggle('portrait', portrait);
+  // While typing on a phone, don't repaint: just slide the scene to follow the panel.
+  if (portrait && document.body.classList.contains('kb') && SH0 && vw === lastVW){ follow(); return; }
   let sh = vh;
   if (portrait){
     const ui = document.querySelector('.ui'), g = $('game');
     sh = Math.max(90, Math.min(vh, Math.round(g.getBoundingClientRect().top - ui.getBoundingClientRect().top + 16)));
   }
+  lastVW = vw;
   PX = Math.max(2, Math.min(6, Math.round(Math.min(vw, sh)/190)));
   W = Math.ceil(vw/PX); H = Math.ceil(sh/PX);
   const tall = sh > vw*1.3;
   HZ = Math.round(H*(tall ? .74 : .64)); GY = Math.round(H*(tall ? .92 : .875));
-  if (cvs.width === W && cvs.height === H && SPR.mum) return;
-  cvs.width = W; cvs.height = H; cvs.style.width = W*PX + 'px'; cvs.style.height = H*PX + 'px';
-  SPR = {mum: makeRoo(), mumT: makeRoo({twitch: true}), joey: makeRoo({joey: true}), joeyAir: makeRoo({joey: true, pose: 'air'})};
-  paintWorld(); scene.layout();
+  SH0 = portrait ? H*PX : 0;
+  if (!(cvs.width === W && cvs.height === H && SPR.mum)){
+    cvs.width = W; cvs.height = H; cvs.style.width = W*PX + 'px'; cvs.style.height = H*PX + 'px';
+    SPR = {mum: makeRoo(), mumT: makeRoo({twitch: true}), joey: makeRoo({joey: true}), joeyAir: makeRoo({joey: true, pose: 'air'})};
+    paintWorld(); scene.layout();
+  }
+  alignScene();
 }
-function soon(){ clearTimeout(rt); rt = setTimeout(resize, 120); }
-if (window.visualViewport){ visualViewport.addEventListener('resize', soon); visualViewport.addEventListener('scroll', () => document.documentElement.style.setProperty('--vvt', Math.round(visualViewport.offsetTop) + 'px')); }
-if (window.ResizeObserver) new ResizeObserver(() => { if (document.body.classList.contains('portrait')) soon(); }).observe($('game'));
-input.addEventListener('focus', () => { if (isPortrait()){ document.body.classList.add('kb'); soon(); } });
-input.addEventListener('blur', () => { setTimeout(() => { if (document.activeElement !== input){ document.body.classList.remove('kb'); soon(); } }, 150); });
-var rt; addEventListener('resize', soon);
+function soon(){ clearTimeout(rt); rt = setTimeout(resize, 420); }
+// Keyboard opening/closing: move the panel to its new spot smoothly (FLIP) rather than jumping.
+function onViewport(){
+  const g = $('game'), before = g.getBoundingClientRect().top;
+  setVV();
+  const d = before - g.getBoundingClientRect().top;
+  if (document.body.classList.contains('portrait') && Math.abs(d) > 2 && !CALM){
+    g.style.transition = 'none'; g.style.transform = `translateY(${d}px)`; void g.offsetHeight;
+    g.style.transition = 'transform .34s cubic-bezier(.2,.8,.2,1)'; g.style.transform = '';
+  }
+  follow(); soon();
+}
+if (window.visualViewport){ visualViewport.addEventListener('resize', onViewport); visualViewport.addEventListener('scroll', onViewport); }
+if (window.ResizeObserver) new ResizeObserver(() => { if (document.body.classList.contains('portrait')){ follow(); soon(); } }).observe($('game'));
+input.addEventListener('focus', () => { if (isPortrait() && !document.body.classList.contains('kb')){ document.body.classList.add('kb'); follow(); } });
+input.addEventListener('blur', () => { setTimeout(() => { if (document.activeElement !== input && document.body.classList.contains('kb')){ document.body.classList.remove('kb'); follow(); soon(); } }, 150); });
+var rt; addEventListener('resize', onViewport);
 
 /* ================= sound: soft chiptune, bush birds, juicy SFX ================= */
 const sfx = (function(){
